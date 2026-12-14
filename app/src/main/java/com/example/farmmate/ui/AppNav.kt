@@ -35,7 +35,11 @@ import com.example.farmmate.ui.customers.CustomerEditScreen
 import com.example.farmmate.ui.customers.CustomersScreen
 import com.example.farmmate.ui.dashboard.DashboardScreen
 import com.example.farmmate.ui.deliveries.DeliveriesScreen
+import com.example.farmmate.ui.deliveries.DeliveryEntryScreen
+import com.example.farmmate.ui.payments.PaymentEntryScreen
 import com.example.farmmate.ui.payments.PaymentsScreen
+import com.example.farmmate.ui.reports.ReportsScreen
+import com.example.farmmate.ui.settings.SettingsScreen
 
 object Routes {
     const val HOME = "home"
@@ -132,8 +136,20 @@ fun AppNav() {
             composable(Routes.PAYMENTS) {
                 PaymentsScreen(onAdd = { nav.navigate(Routes.PAYMENT_ENTRY) })
             }
+            composable(Routes.PAYMENTS) {
+                PaymentsScreen(onAdd = { nav.navigate(Routes.PAYMENT_ENTRY) })
+            }
+            composable(Routes.REPORTS) { ReportsScreen() }
+            composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
+
+            composable("${Routes.DELIVERY_ENTRY}?id={id}", arguments = listOf(optionalIdArg())) {
+                DeliveryEntryScreen(onDone = { nav.popBackStack() })
+            }
             composable("${Routes.CUSTOMER_EDIT}?id={id}", arguments = listOf(optionalIdArg())) {
                 CustomerEditScreen(onDone = { nav.popBackStack() })
+            }
+            composable(Routes.PAYMENT_ENTRY) {
+                PaymentEntryScreen(onDone = { nav.popBackStack() })
             }
         }
     }
