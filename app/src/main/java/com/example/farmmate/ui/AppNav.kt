@@ -1,0 +1,129 @@
+package com.example.farmmate.ui
+
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.farmmate.R
+import com.example.farmmate.ui.customers.CustomerEditScreen
+import com.example.farmmate.ui.customers.CustomersScreen
+import com.example.farmmate.ui.dashboard.DashboardScreen
+
+object Routes {
+    const val HOME = "home"
+    const val DELIVERIES = "deliveries"
+    const val CUSTOMERS = "customers"
+    const val PAYMENTS = "payments"
+    const val REPORTS = "reports"
+    const val SETTINGS = "settings"
+    const val DELIVERY_ENTRY = "delivery_entry"
+    const val CUSTOMER_EDIT = "customer_edit"
+    const val PAYMENT_ENTRY = "payment_entry"
+}
+
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.HOME, R.string.nav_home, Icons.Filled.Home),
+    Tab(Routes.DELIVERIES, R.string.nav_deliveries, Icons.Filled.LocalShipping),
+    Tab(Routes.CUSTOMERS, R.string.nav_customers, Icons.Filled.People),
+    Tab(Routes.PAYMENTS, R.string.nav_payments, Icons.Filled.Payments),
+    Tab(Routes.REPORTS, R.string.nav_reports, Icons.Filled.BarChart),
+)
+
+private fun optionalIdArg() = navArgument("id") {
+    type = NavType.StringType
+    nullable = true
+    defaultValue = null
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Composable
+fun AppNav() {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (tabs.any { it.route == route }) {
+                NavigationBar {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = route == t.route,
+                            onClick = {
+                                nav.navigate(t.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(t.icon, contentDescription = null) },
+                            label = {
+                                Text(
+                                    stringResource(t.label),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { pad ->
+        // Inner screens own their top bars and insets, so only the bottom bar padding is applied here.
+        NavHost(
+            navController = nav,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(bottom = pad.calculateBottomPadding()),
+        ) {
+            composable(Routes.HOME) {
+                DashboardScreen(
+                    onRecordDelivery = { nav.navigate(Routes.DELIVERY_ENTRY) },
+                    onOpenDelivery = { nav.navigate("${Routes.DELIVERY_ENTRY}?id=$it") },
+                    onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                )
+            }
+            composable(Routes.CUSTOMERS) {
+                CustomersScreen(
+                    onAdd = { nav.navigate(Routes.CUSTOMER_EDIT) },
+                    onOpen = { nav.navigate("${Routes.CUSTOMER_EDIT}?id=$it") },
+                )
+            }
+            composable("${Routes.CUSTOMER_EDIT}?id={id}", arguments = listOf(optionalIdArg())) {
+                CustomerEditScreen(onDone = { nav.popBackStack() })
+            }
+        }
+    }
+}
