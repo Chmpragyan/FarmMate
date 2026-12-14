@@ -1,3 +1,67 @@
 <resources>
-    <string name="app_name">Farm Mate</string>
+    <string name="app_name">FarmMate</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_deliveries">Deliveries</string>
+    <string name="nav_customers">Customers</string>
+    <string name="nav_payments">Payments</string>
+    <string name="nav_reports">Reports</string>
+
+    <!-- Dashboard -->
+    <string name="dash_today_milk">Today\'s milk</string>
+    <string name="dash_today_sales">Today\'s sales</string>
+    <string name="dash_received">Total received</string>
+    <string name="dash_outstanding">Outstanding</string>
+    <string name="dash_active_customers">Active customers</string>
+    <string name="dash_recent">Recent deliveries</string>
+    <string name="action_record_delivery">Record Milk Delivery</string>
+
+    <!-- Common -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add">Add</string>
+    <string name="label_litres">litres</string>
+    <string name="label_morning">Morning</string>
+    <string name="label_evening">Evening</string>
+    <string name="label_pending_sync">Pending sync</string>
+    <string name="label_synced">Synced</string>
+    <string name="currency_symbol">Rs</string>
+
+    <!-- Delivery entry -->
+    <string name="delivery_customer">Customer</string>
+    <string name="delivery_date">Date</string>
+    <string name="delivery_period">Period</string>
+    <string name="delivery_quantity">Quantity (litres)</string>
+    <string name="delivery_price">Price per litre</string>
+    <string name="delivery_total">Total</string>
+    <string name="delivery_notes">Notes (optional)</string>
+    <string name="delivery_duplicate_warning">Already recorded %1$s for this customer. Add another?</string>
+
+    <!-- Customers -->
+    <string name="customer_name">Name</string>
+    <string name="customer_phone">Phone</string>
+    <string name="customer_address">Address</string>
+    <string name="customer_default_qty">Default quantity (litres)</string>
+    <string name="customer_price">Price per litre</string>
+    <string name="customer_schedule">Delivery schedule</string>
+    <string name="customer_billing">Billing cycle</string>
+    <string name="customer_status">Status</string>
+    <string name="customer_notes">Notes</string>
+
+    <!-- Payments -->
+    <string name="payment_amount">Amount</string>
+    <string name="payment_method">Method</string>
+    <string name="payment_cash">Cash</string>
+    <string name="payment_bank">Bank transfer</string>
+    <string name="payment_wallet">Digital wallet</string>
+    <string name="payment_other">Other</string>
+    <string name="payment_balance">Balance</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_default_price">Default milk price</string>
 </resources>

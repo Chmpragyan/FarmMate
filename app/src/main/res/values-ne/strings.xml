@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <string name="app_name">फार्ममेट</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">गृह</string>
+    <string name="nav_deliveries">वितरण</string>
+    <string name="nav_customers">ग्राहक</string>
+    <string name="nav_payments">भुक्तानी</string>
+    <string name="nav_reports">रिपोर्ट</string>
+
+    <!-- Dashboard -->
+    <string name="dash_today_milk">आजको दूध</string>
+    <string name="dash_today_sales">आजको बिक्री</string>
+    <string name="dash_received">कुल प्राप्त रकम</string>
+    <string name="dash_outstanding">बाँकी रकम</string>
+    <string name="dash_active_customers">सक्रिय ग्राहक</string>
+    <string name="dash_recent">हालका वितरण</string>
+    <string name="action_record_delivery">दूध वितरण दर्ता गर्नुहोस्</string>
+
+    <!-- Common -->
+    <string name="action_save">सुरक्षित गर्नुहोस्</string>
+    <string name="action_cancel">रद्द गर्नुहोस्</string>
+    <string name="action_edit">सम्पादन</string>
+    <string name="action_delete">मेटाउनुहोस्</string>
+    <string name="action_add">थप्नुहोस्</string>
+    <string name="label_litres">लिटर</string>
+    <string name="label_morning">बिहान</string>
+    <string name="label_evening">साँझ</string>
+    <string name="label_pending_sync">सिंक बाँकी</string>
+    <string name="label_synced">सिंक भयो</string>
+    <string name="currency_symbol">रु</string>
+
+    <!-- Delivery entry -->
+    <string name="delivery_customer">ग्राहक</string>
+    <string name="delivery_date">मिति</string>
+    <string name="delivery_period">समय</string>
+    <string name="delivery_quantity">परिमाण (लिटर)</string>
+    <string name="delivery_price">प्रति लिटर मूल्य</string>
+    <string name="delivery_total">जम्मा</string>
+    <string name="delivery_notes">टिप्पणी (ऐच्छिक)</string>
+    <string name="delivery_duplicate_warning">यो ग्राहकलाई %1$s पहिले नै दर्ता गरिएको छ। अर्को थप्ने?</string>
+
+    <!-- Customers -->
+    <string name="customer_name">नाम</string>
+    <string name="customer_phone">फोन</string>
+    <string name="customer_address">ठेगाना</string>
+    <string name="customer_default_qty">सामान्य परिमाण (लिटर)</string>
+    <string name="customer_price">प्रति लिटर मूल्य</string>
+    <string name="customer_schedule">वितरण तालिका</string>
+    <string name="customer_billing">बिल चक्र</string>
+    <string name="customer_status">स्थिति</string>
+    <string name="customer_notes">टिप्पणी</string>
+
+    <!-- Payments -->
+    <string name="payment_amount">रकम</string>
+    <string name="payment_method">तरिका</string>
+    <string name="payment_cash">नगद</string>
+</resources>
