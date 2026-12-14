@@ -11,8 +11,6 @@ import androidx.compose.ui.unit.sp
 import com.example.farmmate.R
 
 /**
- * Mukta (SIL Open Font License, see app/licenses/Mukta-OFL.txt).
- *
  * One family designed for both Latin and Devanagari, so English and Nepali text share the same
  * weight, colour and rhythm instead of mixing a Latin font with a fallback Devanagari font.
  * It is bundled in res/font, so it works offline and does not depend on Google Play Services.
