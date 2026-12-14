@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- विक्रम सम्वत् महिना: बैशाख (१) देखि चैत (१२) -->
+    <string-array name="bs_months">
+        <item>बैशाख</item>
+        <item>जेठ</item>
+        <item>असार</item>
+        <item>श्रावण</item>
+        <item>भदौ</item>
+        <item>असोज</item>
+        <item>कार्तिक</item>
+        <item>मंसिर</item>
+        <item>पौष</item>
+        <item>माघ</item>
+        <item>फागुन</item>
+        <item>चैत</item>
+    </string-array>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bikram Sambat months, Baisakh (1) to Chaitra (12) -->
+    <string-array name="bs_months">
+        <item>Baisakh</item>
+        <item>Jestha</item>
+        <item>Ashadh</item>
+        <item>Shrawan</item>
+        <item>Bhadra</item>
+        <item>Ashwin</item>
+        <item>Kartik</item>
+        <item>Mangsir</item>
+        <item>Poush</item>
+        <item>Magh</item>
+        <item>Falgun</item>
+        <item>Chaitra</item>
+    </string-array>
+</resources>
