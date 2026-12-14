@@ -57,4 +57,61 @@
     <string name="payment_amount">रकम</string>
     <string name="payment_method">तरिका</string>
     <string name="payment_cash">नगद</string>
+    <string name="payment_bank">बैंक ट्रान्सफर</string>
+    <string name="payment_wallet">डिजिटल वालेट</string>
+    <string name="payment_other">अन्य</string>
+    <string name="payment_balance">बाँकी</string>
+
+    <!-- Settings -->
+    <string name="settings_title">सेटिङ</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_default_price">सामान्य दूध मूल्य</string>
+
+    <!-- Added with UI -->
+    <string name="label_all">सबै</string>
+    <string name="label_search">खोज्नुहोस्</string>
+    <string name="label_empty">अहिलेसम्म केही छैन</string>
+    <string name="label_inactive">निष्क्रिय</string>
+    <string name="label_active">सक्रिय</string>
+    <string name="label_sales">बिक्री</string>
+    <string name="label_paid">भुक्तानी</string>
+    <string name="label_from">देखि</string>
+    <string name="label_to">सम्म</string>
+    <string name="schedule_both">दुवै</string>
+    <string name="billing_daily">दैनिक</string>
+    <string name="billing_weekly">साप्ताहिक</string>
+    <string name="billing_monthly">मासिक</string>
+    <string name="error_invalid">कृपया मानहरू जाँच गर्नुहोस्</string>
+    <string name="action_add_anyway">तैपनि थप्नुहोस्</string>
+    <string name="action_save_next">सुरक्षित गरी अर्को थप्नुहोस्</string>
+    <string name="action_deactivate">निष्क्रिय गर्नुहोस्</string>
+    <string name="action_activate">सक्रिय गर्नुहोस्</string>
+    <string name="action_back">पछाडि</string>
+    <string name="confirm_delete">यो रेकर्ड मेटाउने? यो फिर्ता हुँदैन।</string>
+    <string name="delivery_new">नयाँ वितरण</string>
+    <string name="delivery_edit">वितरण सम्पादन</string>
+    <string name="payment_record">भुक्तानी दर्ता</string>
+    <string name="payment_pay_full">पूरा बाँकी तिर्नुहोस्</string>
+    <string name="customer_new">नयाँ ग्राहक</string>
+    <string name="customer_edit">ग्राहक सम्पादन</string>
+    <string name="report_range_7">७ दिन</string>
+    <string name="report_range_30">३० दिन</string>
+    <string name="report_range_90">९० दिन</string>
+    <string name="report_balances">ग्राहक खाता</string>
+    <string name="report_daily">दैनिक बिक्री</string>
+    <string name="report_total_milk">कुल दूध</string>
+    <string name="report_total_unpaid">कुल बाँकी</string>
+    <string name="settings_farm_name">फार्मको नाम</string>
+    <string name="settings_sync">सिंक हुन बाँकी रेकर्ड</string>
+    <string name="settings_sync_ok">सबै रेकर्ड यो फोनमा सुरक्षित छन्</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ne">नेपाली</string>
+
+    <!-- Dates -->
+    <string name="date_tab_ad">ग्रेगोरियन (ई.सं.)</string>
+    <string name="date_tab_bs">विक्रम सम्वत् (वि.सं.)</string>
+    <string name="date_bs_year">साल</string>
+    <string name="date_bs_month">महिना</string>
+    <string name="date_bs_day">गते</string>
+    <string name="date_bs_invalid">यो विक्रम सम्वत् मिति अवस्थित छैन वा समर्थित दायरा बाहिर छ</string>
 </resources>

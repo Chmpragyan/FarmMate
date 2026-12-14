@@ -1,3 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+
 <resources>
     <string name="app_name">FarmMate</string>
 
@@ -64,4 +66,52 @@
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
     <string name="settings_default_price">Default milk price</string>
+
+    <!-- Added with UI -->
+    <string name="label_all">All</string>
+    <string name="label_search">Search</string>
+    <string name="label_empty">Nothing here yet</string>
+    <string name="label_inactive">Inactive</string>
+    <string name="label_active">Active</string>
+    <string name="label_sales">Sales</string>
+    <string name="label_paid">Paid</string>
+    <string name="label_from">From</string>
+    <string name="label_to">To</string>
+    <string name="schedule_both">Both</string>
+    <string name="billing_daily">Daily</string>
+    <string name="billing_weekly">Weekly</string>
+    <string name="billing_monthly">Monthly</string>
+    <string name="error_invalid">Please check the values</string>
+    <string name="action_add_anyway">Add anyway</string>
+    <string name="action_save_next">Save and add next</string>
+    <string name="action_deactivate">Deactivate</string>
+    <string name="action_activate">Activate</string>
+    <string name="action_back">Back</string>
+    <string name="confirm_delete">Delete this record? This cannot be undone.</string>
+    <string name="delivery_new">New delivery</string>
+    <string name="delivery_edit">Edit delivery</string>
+    <string name="payment_record">Record payment</string>
+    <string name="payment_pay_full">Pay full balance</string>
+    <string name="customer_new">New customer</string>
+    <string name="customer_edit">Edit customer</string>
+    <string name="report_range_7">7 days</string>
+    <string name="report_range_30">30 days</string>
+    <string name="report_range_90">90 days</string>
+    <string name="report_balances">Customer accounts</string>
+    <string name="report_daily">Daily sales</string>
+    <string name="report_total_milk">Total milk</string>
+    <string name="report_total_unpaid">Total unpaid</string>
+    <string name="settings_farm_name">Farm name</string>
+    <string name="settings_sync">Records waiting to sync</string>
+    <string name="settings_sync_ok">All records saved on this phone</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ne">नेपाली</string>
+
+    <!-- Dates -->
+    <string name="date_tab_ad">Gregorian (AD)</string>
+    <string name="date_tab_bs">Bikram Sambat (BS)</string>
+    <string name="date_bs_year">Year</string>
+    <string name="date_bs_month">Month</string>
+    <string name="date_bs_day">Day</string>
+    <string name="date_bs_invalid">This Bikram Sambat date does not exist or is outside the supported range</string>
 </resources>
