@@ -175,6 +175,35 @@ interface DeliveryDao {
         """
     )
     fun observeCustomerBalance(customerId: String): Flow<CustomerBalanceRow?>
+
+    @Query(
+        """
+    SELECT * FROM milk_deliveries
+    WHERE customer_id = :customerId
+      AND delivery_date BETWEEN :fromDate AND :toDate
+      AND deleted_at IS NULL
+    ORDER BY delivery_date ASC, period ASC, created_at ASC
+    """
+    )
+    suspend fun listForCustomerBetween(
+        customerId: String,
+        fromDate: String,
+        toDate: String
+    ): List<MilkDeliveryEntity>
+
+    @Query(
+        """
+    SELECT COALESCE(SUM(total_paisa), 0)
+    FROM milk_deliveries
+    WHERE customer_id = :customerId
+      AND delivery_date < :fromDate
+      AND deleted_at IS NULL
+    """
+    )
+    suspend fun salesBefore(
+        customerId: String,
+        fromDate: String
+    ): Long
 }
 
 @Dao
@@ -202,6 +231,37 @@ interface PaymentDao {
         """
     )
     fun observeReceivedBetween(fromDate: String, toDate: String, customerId: String?): Flow<Long>
+
+    // Returns payments for a specific customer within an inclusive date range.
+    @Query(
+        """
+        SELECT * FROM payments
+        WHERE customer_id = :customerId
+          AND payment_date BETWEEN :fromDate AND :toDate
+          AND deleted_at IS NULL
+        ORDER BY payment_date ASC, created_at ASC
+        """
+    )
+    suspend fun listForCustomerBetween(
+        customerId: String,
+        fromDate: String,
+        toDate: String
+    ): List<PaymentEntity>
+
+    // Returns total payments made before the selected start date.
+    @Query(
+        """
+        SELECT COALESCE(SUM(amount_paisa), 0)
+        FROM payments
+        WHERE customer_id = :customerId
+          AND payment_date < :fromDate
+          AND deleted_at IS NULL
+        """
+    )
+    suspend fun paidBefore(
+        customerId: String,
+        fromDate: String
+    ): Long
 }
 
 @Dao
