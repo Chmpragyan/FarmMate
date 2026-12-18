@@ -24,14 +24,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.example.farmmate.R
-import com.example.farmmate.data.local.dao.CustomerBalanceRow
+import com.example.farmmate.data.local.dao.CustomerPeriodRow
 import com.example.farmmate.data.local.dao.DaySummaryRow
 import com.example.farmmate.data.local.entity.CustomerEntity
 import com.example.farmmate.data.repository.CustomerRepository
 import com.example.farmmate.data.repository.DeliveryRepository
 import com.example.farmmate.data.repository.PaymentRepository
 import com.example.farmmate.domain.Dates
-import com.example.farmmate.domain.MoneyCalculator
 import com.example.farmmate.ui.components.BarChart
 import com.example.farmmate.ui.components.ChipRow
 import com.example.farmmate.ui.components.EmptyText
@@ -55,7 +54,7 @@ import javax.inject.Inject
 data class ReportState(
     val daily: List<DaySummaryRow> = emptyList(),
     val receivedPaisa: Long = 0,
-    val balances: List<CustomerBalanceRow> = emptyList(),
+    val rows: List<CustomerPeriodRow> = emptyList(),
 ) {
     val totalMl: Long get() = daily.sumOf { it.totalMl }
     val salesPaisa: Long get() = daily.sumOf { it.salesPaisa }
@@ -73,8 +72,7 @@ class ReportsViewModel @Inject constructor(
     val customerId = MutableStateFlow<String?>(null)
 
     val customers: StateFlow<List<CustomerEntity>> =
-        customerRepo.observeAll()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        customerRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     @RequiresApi(Build.VERSION_CODES.O)
     val state: StateFlow<ReportState> = combine(days, customerId) { d, c -> d to c }
@@ -84,12 +82,9 @@ class ReportsViewModel @Inject constructor(
             combine(
                 deliveries.observeDailySummary(from.toString(), to.toString(), c),
                 payments.observeReceivedBetween(from.toString(), to.toString(), c),
-                deliveries.observeCustomerBalances(),
-            ) { daily, received, balances ->
-                ReportState(
-                    daily,
-                    received,
-                    if (c == null) balances else balances.filter { it.customerId == c })
+                deliveries.observeCustomerPeriodRows(from.toString(), to.toString(), c),
+            ) { daily, received, rows ->
+                ReportState(daily, received, rows)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportState())
@@ -135,16 +130,8 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(
-                        stringResource(R.string.report_total_milk),
-                        litres(s.totalMl),
-                        Modifier.weight(1f)
-                    )
-                    StatCard(
-                        stringResource(R.string.label_sales),
-                        rupees(s.salesPaisa),
-                        Modifier.weight(1f)
-                    )
+                    StatCard(stringResource(R.string.report_total_milk), litres(s.totalMl), Modifier.weight(1f))
+                    StatCard(stringResource(R.string.label_sales), rupees(s.salesPaisa), Modifier.weight(1f))
                 }
             }
             item {
@@ -155,23 +142,13 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
                     )
                     StatCard(
                         stringResource(R.string.report_total_unpaid),
-                        rupees(s.balances.sumOf {
-                            MoneyCalculator.balancePaisa(
-                                it.salesPaisa,
-                                it.paidPaisa
-                            )
-                        }),
+                        rupees(s.rows.sumOf { it.balancePaisa }),
                         Modifier.weight(1f),
                         MaterialTheme.colorScheme.amountDue,
                     )
                 }
             }
-            item {
-                Text(
-                    stringResource(R.string.report_daily),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
+            item { Text(stringResource(R.string.report_daily), style = MaterialTheme.typography.titleLarge) }
             if (s.daily.isEmpty()) {
                 item { EmptyText() }
             } else {
@@ -183,33 +160,18 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
                     }
                 }
             }
-            item {
-                Text(
-                    stringResource(R.string.report_balances),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            items(s.balances, key = { it.customerId }) { b ->
+            item { Text(stringResource(R.string.report_balances), style = MaterialTheme.typography.titleLarge) }
+            items(s.rows, key = { it.customerId }) { b ->
                 Card(Modifier.fillMaxWidth()) {
                     androidx.compose.foundation.layout.Column(Modifier.padding(12.dp)) {
+                        Text(b.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${stringResource(R.string.report_total_milk)}: ${litres(b.periodMl)}")
+                        Text("${stringResource(R.string.label_sales)}: ${rupees(b.periodSalesPaisa)}")
+                        Text("${stringResource(R.string.label_paid)}: ${rupees(b.periodPaidPaisa)}")
                         Text(
-                            b.name,
+                            "${stringResource(R.string.report_balance_all_time)}: ${rupees(b.balancePaisa)}",
                             style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text("${stringResource(R.string.label_sales)}: ${rupees(b.salesPaisa)}")
-                        Text("${stringResource(R.string.label_paid)}: ${rupees(b.paidPaisa)}")
-                        Text(
-                            "${stringResource(R.string.payment_balance)}: ${
-                                rupees(
-                                    MoneyCalculator.balancePaisa(
-                                        b.salesPaisa,
-                                        b.paidPaisa
-                                    )
-                                )
-                            }",
-                            style = MaterialTheme.typography.titleMedium,
+                            color = if (b.balancePaisa > 0) MaterialTheme.colorScheme.amountDue else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }

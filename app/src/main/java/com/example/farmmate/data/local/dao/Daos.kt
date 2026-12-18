@@ -35,6 +35,16 @@ data class DeliveryWithCustomer(
 
 data class DaySummaryRow(val day: String, val totalMl: Long, val salesPaisa: Long)
 
+/** One customer for a report period: sales and payments inside the range, plus the all-time balance. */
+data class CustomerPeriodRow(
+    val customerId: String,
+    val name: String,
+    val periodMl: Long,
+    val periodSalesPaisa: Long,
+    val periodPaidPaisa: Long,
+    val balancePaisa: Long,
+)
+
 @Dao
 interface FarmDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -45,6 +55,9 @@ interface FarmDao {
 
     @Query("SELECT * FROM farms LIMIT 1")
     suspend fun getFarm(): FarmEntity?
+
+    @Query("DELETE FROM farms")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -72,6 +85,13 @@ interface CustomerDao {
 
     @Query("UPDATE customers SET sync_status = :status WHERE id = :id")
     suspend fun setSyncStatus(id: String, status: String)
+
+    /** Every row including soft-deleted ones, for backups. */
+    @Query("SELECT * FROM customers")
+    suspend fun getAllForBackup(): List<CustomerEntity>
+
+    @Query("DELETE FROM customers")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -95,11 +115,7 @@ interface DeliveryDao {
         ORDER BY d.delivery_date DESC, d.period ASC, d.created_at DESC
         """
     )
-    fun observeFiltered(
-        customerId: String?,
-        fromDate: String,
-        toDate: String
-    ): Flow<List<DeliveryWithCustomer>>
+    fun observeFiltered(customerId: String?, fromDate: String, toDate: String): Flow<List<DeliveryWithCustomer>>
 
     @Query(
         """
@@ -123,12 +139,7 @@ interface DeliveryDao {
           AND deleted_at IS NULL AND id != :excludeId
         """
     )
-    suspend fun existingMlFor(
-        customerId: String,
-        date: String,
-        period: String,
-        excludeId: String
-    ): Long
+    suspend fun existingMlFor(customerId: String, date: String, period: String, excludeId: String): Long
 
     @Query("SELECT COALESCE(SUM(quantity_ml),0) FROM milk_deliveries WHERE delivery_date = :date AND deleted_at IS NULL")
     fun observeMlForDate(date: String): Flow<Long>
@@ -148,11 +159,7 @@ interface DeliveryDao {
         GROUP BY delivery_date ORDER BY delivery_date
         """
     )
-    fun observeDailySummary(
-        fromDate: String,
-        toDate: String,
-        customerId: String?
-    ): Flow<List<DaySummaryRow>>
+    fun observeDailySummary(fromDate: String, toDate: String, customerId: String?): Flow<List<DaySummaryRow>>
 
     @Query(
         """
@@ -178,32 +185,60 @@ interface DeliveryDao {
 
     @Query(
         """
-    SELECT * FROM milk_deliveries
-    WHERE customer_id = :customerId
-      AND delivery_date BETWEEN :fromDate AND :toDate
-      AND deleted_at IS NULL
-    ORDER BY delivery_date ASC, period ASC, created_at ASC
-    """
+        SELECT * FROM milk_deliveries
+        WHERE customer_id = :customerId AND deleted_at IS NULL
+          AND delivery_date BETWEEN :fromDate AND :toDate
+        ORDER BY delivery_date ASC, period DESC, created_at ASC
+        """
     )
-    suspend fun listForCustomerBetween(
-        customerId: String,
-        fromDate: String,
-        toDate: String
-    ): List<MilkDeliveryEntity>
+    suspend fun listForCustomerBetween(customerId: String, fromDate: String, toDate: String): List<MilkDeliveryEntity>
 
     @Query(
         """
-    SELECT COALESCE(SUM(total_paisa), 0)
-    FROM milk_deliveries
-    WHERE customer_id = :customerId
-      AND delivery_date < :fromDate
-      AND deleted_at IS NULL
-    """
+        SELECT COALESCE(SUM(total_paisa), 0) FROM milk_deliveries
+        WHERE customer_id = :customerId AND deleted_at IS NULL AND delivery_date < :beforeDate
+        """
     )
-    suspend fun salesBefore(
-        customerId: String,
-        fromDate: String
-    ): Long
+    suspend fun salesBefore(customerId: String, beforeDate: String): Long
+
+    /** Deliveries already recorded for one date and period (used by the quick "Today" screen). */
+    @Query(
+        """
+        SELECT * FROM milk_deliveries
+        WHERE delivery_date = :date AND period = :period AND deleted_at IS NULL
+        ORDER BY created_at ASC
+        """
+    )
+    fun observeForDatePeriod(date: String, period: String): Flow<List<MilkDeliveryEntity>>
+
+    @Query(
+        """
+        SELECT c.id AS customerId, c.name AS name,
+               COALESCE((SELECT SUM(quantity_ml) FROM milk_deliveries d
+                         WHERE d.customer_id = c.id AND d.deleted_at IS NULL
+                           AND d.delivery_date BETWEEN :fromDate AND :toDate), 0) AS periodMl,
+               COALESCE((SELECT SUM(total_paisa) FROM milk_deliveries d
+                         WHERE d.customer_id = c.id AND d.deleted_at IS NULL
+                           AND d.delivery_date BETWEEN :fromDate AND :toDate), 0) AS periodSalesPaisa,
+               COALESCE((SELECT SUM(amount_paisa) FROM payments p
+                         WHERE p.customer_id = c.id AND p.deleted_at IS NULL
+                           AND p.payment_date BETWEEN :fromDate AND :toDate), 0) AS periodPaidPaisa,
+               COALESCE((SELECT SUM(total_paisa) FROM milk_deliveries d
+                         WHERE d.customer_id = c.id AND d.deleted_at IS NULL), 0)
+             - COALESCE((SELECT SUM(amount_paisa) FROM payments p
+                         WHERE p.customer_id = c.id AND p.deleted_at IS NULL), 0) AS balancePaisa
+        FROM customers c
+        WHERE c.deleted_at IS NULL AND (:customerId IS NULL OR c.id = :customerId)
+        ORDER BY c.name COLLATE NOCASE
+        """
+    )
+    fun observeCustomerPeriodRows(fromDate: String, toDate: String, customerId: String?): Flow<List<CustomerPeriodRow>>
+
+    @Query("SELECT * FROM milk_deliveries")
+    suspend fun getAllForBackup(): List<MilkDeliveryEntity>
+
+    @Query("DELETE FROM milk_deliveries")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -232,36 +267,29 @@ interface PaymentDao {
     )
     fun observeReceivedBetween(fromDate: String, toDate: String, customerId: String?): Flow<Long>
 
-    // Returns payments for a specific customer within an inclusive date range.
     @Query(
         """
         SELECT * FROM payments
-        WHERE customer_id = :customerId
+        WHERE customer_id = :customerId AND deleted_at IS NULL
           AND payment_date BETWEEN :fromDate AND :toDate
-          AND deleted_at IS NULL
         ORDER BY payment_date ASC, created_at ASC
         """
     )
-    suspend fun listForCustomerBetween(
-        customerId: String,
-        fromDate: String,
-        toDate: String
-    ): List<PaymentEntity>
+    suspend fun listForCustomerBetween(customerId: String, fromDate: String, toDate: String): List<PaymentEntity>
 
-    // Returns total payments made before the selected start date.
     @Query(
         """
-        SELECT COALESCE(SUM(amount_paisa), 0)
-        FROM payments
-        WHERE customer_id = :customerId
-          AND payment_date < :fromDate
-          AND deleted_at IS NULL
+        SELECT COALESCE(SUM(amount_paisa), 0) FROM payments
+        WHERE customer_id = :customerId AND deleted_at IS NULL AND payment_date < :beforeDate
         """
     )
-    suspend fun paidBefore(
-        customerId: String,
-        fromDate: String
-    ): Long
+    suspend fun paidBefore(customerId: String, beforeDate: String): Long
+
+    @Query("SELECT * FROM payments")
+    suspend fun getAllForBackup(): List<PaymentEntity>
+
+    @Query("DELETE FROM payments")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -271,6 +299,12 @@ interface PriceHistoryDao {
 
     @Query("SELECT * FROM price_history WHERE customer_id = :customerId ORDER BY effective_from DESC, created_at DESC")
     fun observeForCustomer(customerId: String): Flow<List<PriceHistoryEntity>>
+
+    @Query("SELECT * FROM price_history")
+    suspend fun getAllForBackup(): List<PriceHistoryEntity>
+
+    @Query("DELETE FROM price_history")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -289,4 +323,7 @@ interface SyncQueueDao {
 
     @Query("SELECT COUNT(*) FROM sync_queue")
     fun observePendingCount(): Flow<Int>
+
+    @Query("DELETE FROM sync_queue")
+    suspend fun deleteAll()
 }

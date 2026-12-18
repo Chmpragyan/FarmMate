@@ -114,4 +114,73 @@
     <string name="date_bs_month">Month</string>
     <string name="date_bs_day">Day</string>
     <string name="date_bs_invalid">This Bikram Sambat date does not exist or is outside the supported range</string>
+
+    <!-- Statement and customer account -->
+    <string name="statement_title">Statement</string>
+    <string name="statement_period">Period</string>
+    <string name="statement_opening">Opening balance</string>
+    <string name="statement_closing">Closing balance</string>
+    <string name="statement_milk_supplied">Milk supplied</string>
+    <string name="statement_total_sales">Total sales</string>
+    <string name="statement_total_paid">Total payments</string>
+    <string name="statement_deliveries">Deliveries</string>
+    <string name="statement_payments">Payments</string>
+    <string name="statement_none">No deliveries or payments in this month</string>
+    <string name="statement_share">Share PDF</string>
+    <string name="statement_share_title">Share statement</string>
+    <string name="statement_pdf_error">Could not create the PDF</string>
+    <string name="statement_month_invalid">This month is outside the supported Bikram Sambat range</string>
+    <string name="statement_prev_month">Previous month</string>
+    <string name="statement_next_month">Next month</string>
+    <string name="statement_generated">Generated on %1$s</string>
+    <string name="statement_page">Page %1$d</string>
+    <string name="account_total_balance">Total balance (all time)</string>
+    <string name="col_date">Date</string>
+    <string name="col_qty">Quantity</string>
+    <string name="col_rate">Rate</string>
+    <string name="col_amount">Amount</string>
+    <string name="col_method">Method</string>
+    <string name="col_notes">Notes</string>
+
+    <!-- Backup and restore -->
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_description">Save all farm records to a file and keep it safe, for example in Google Drive or sent to yourself. If this phone is lost or replaced, restore from that file.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_failed">Backup failed</string>
+    <string name="restore_confirm_title">Replace all data?</string>
+    <string name="restore_confirm_message">This backup has %1$d customers, %2$d deliveries and %3$d payments (saved %4$s). Restoring replaces everything on this phone. A copy of the current data is kept first.</string>
+    <string name="restore_action">Restore</string>
+    <string name="restore_done">Data restored</string>
+    <string name="restore_invalid">This file is not a valid FarmMate backup</string>
+    <string name="restore_newer">This backup was made by a newer version of FarmMate. Update the app first.</string>
+    <string name="restore_failed">Restore failed. Your current data was not changed.</string>
+    <string name="backup_reminder_title">Back up your data</string>
+    <string name="backup_reminder_never">Your records are only on this phone.</string>
+    <string name="backup_reminder_old">The last backup was %1$d days ago.</string>
+    <string name="backup_reminder_action">Back up now</string>
+
+    <!-- Quick record -->
+    <string name="action_quick_round">Quick record</string>
+    <string name="quick_hint">Tap Record to save each customer\'s usual quantity. Change it with the minus and plus buttons first if needed.</string>
+    <string name="quick_record">Record</string>
+    <string name="quick_record_all">Record all remaining</string>
+    <string name="quick_record_all_confirm">Record %1$d deliveries with the quantities shown?</string>
+    <string name="quick_recorded">Recorded</string>
+    <string name="quick_empty">No customers are scheduled for this period. Check each customer\'s delivery schedule and default quantity.</string>
+    <string name="quick_all_done">Everything is recorded for this period</string>
+    <string name="quick_decrease">Decrease quantity</string>
+    <string name="quick_increase">Increase quantity</string>
+
+    <!-- Reports and settings additions -->
+    <string name="report_balance_all_time">Balance (all time)</string>
+    <string name="settings_dev_title">Developer tools (debug build only)</string>
+    <string name="settings_dev_seed">Load sample data</string>
+    <string name="settings_dev_seeded">Sample data loaded</string>
+    <string name="settings_dev_seed_refused">Sample data was not loaded because customers already exist</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="restore_undo">Undo last restore</string>
 </resources>

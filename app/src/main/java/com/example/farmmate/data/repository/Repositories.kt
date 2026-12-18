@@ -4,6 +4,7 @@ package com.example.farmmate.data.repository
 import androidx.room.withTransaction
 import com.example.farmmate.data.local.FarmMateDatabase
 import com.example.farmmate.data.local.dao.CustomerBalanceRow
+import com.example.farmmate.data.local.dao.CustomerPeriodRow
 import com.example.farmmate.data.local.dao.DaySummaryRow
 import com.example.farmmate.data.local.dao.DeliveryWithCustomer
 import com.example.farmmate.data.local.entity.CustomerEntity
@@ -52,7 +53,6 @@ class CustomerRepository @Inject constructor(private val db: FarmMateDatabase) {
     suspend fun get(id: String): CustomerEntity? = db.customerDao().getById(id)
     suspend fun nextCode(farmId: String): String =
         "C" + (db.customerDao().countIncludingDeleted(farmId) + 1).toString().padStart(3, '0')
-
     fun observe(id: String): Flow<CustomerEntity?> = db.customerDao().observeById(id)
     fun observePriceHistory(customerId: String): Flow<List<PriceHistoryEntity>> =
         db.priceHistoryDao().observeForCustomer(customerId)
@@ -61,11 +61,7 @@ class CustomerRepository @Inject constructor(private val db: FarmMateDatabase) {
      * Creates or updates a customer. If the price changed, a price_history row is added;
      * existing deliveries are untouched because they store their own price.
      */
-    suspend fun save(
-        customer: CustomerEntity,
-        today: String,
-        now: Long = System.currentTimeMillis()
-    ): SaveResult {
+    suspend fun save(customer: CustomerEntity, today: String, now: Long = System.currentTimeMillis()): SaveResult {
         if (customer.name.isBlank()) return SaveResult.Invalid("name")
         if (customer.pricePaisaPerLitre < 0) return SaveResult.Invalid("price")
         if (customer.defaultQtyMl < 0) return SaveResult.Invalid("quantity")
@@ -122,13 +118,7 @@ class CustomerRepository @Inject constructor(private val db: FarmMateDatabase) {
             val c = db.customerDao().getById(id) ?: return@withTransaction
             val updated = c.copy(deletedAt = now, updatedAt = now, syncStatus = "PENDING")
             db.customerDao().upsert(updated)
-            db.enqueue(
-                "customer",
-                id,
-                "DELETE",
-                JSONObject().put("id", id).put("deletedAt", now),
-                now
-            )
+            db.enqueue("customer", id, "DELETE", JSONObject().put("id", id).put("deletedAt", now), now)
         }
     }
 }
@@ -144,40 +134,26 @@ private fun CustomerEntity.toJson(): JSONObject = JSONObject()
 @Singleton
 class DeliveryRepository @Inject constructor(private val db: FarmMateDatabase) {
 
-    fun observeFiltered(
-        customerId: String?,
-        fromDate: String,
-        toDate: String
-    ): Flow<List<DeliveryWithCustomer>> =
+    fun observeFiltered(customerId: String?, fromDate: String, toDate: String): Flow<List<DeliveryWithCustomer>> =
         db.deliveryDao().observeFiltered(customerId, fromDate, toDate)
 
-    fun observeRecent(limit: Int = 10): Flow<List<DeliveryWithCustomer>> =
-        db.deliveryDao().observeRecent(limit)
-
+    fun observeRecent(limit: Int = 10): Flow<List<DeliveryWithCustomer>> = db.deliveryDao().observeRecent(limit)
     fun observeTotalSales(): Flow<Long> = db.deliveryDao().observeTotalSales()
     suspend fun get(id: String): MilkDeliveryEntity? = db.deliveryDao().getById(id)
     fun observeMlForDate(date: String): Flow<Long> = db.deliveryDao().observeMlForDate(date)
     fun observeSalesForDate(date: String): Flow<Long> = db.deliveryDao().observeSalesForDate(date)
-    fun observeDailySummary(
-        from: String,
-        to: String,
-        customerId: String?
-    ): Flow<List<DaySummaryRow>> =
+    fun observeDailySummary(from: String, to: String, customerId: String?): Flow<List<DaySummaryRow>> =
         db.deliveryDao().observeDailySummary(from, to, customerId)
-
-    fun observeCustomerBalances(): Flow<List<CustomerBalanceRow>> =
-        db.deliveryDao().observeCustomerBalances()
-
+    fun observeCustomerBalances(): Flow<List<CustomerBalanceRow>> = db.deliveryDao().observeCustomerBalances()
+    fun observeCustomerPeriodRows(from: String, to: String, customerId: String?): Flow<List<CustomerPeriodRow>> =
+        db.deliveryDao().observeCustomerPeriodRows(from, to, customerId)
+    suspend fun observeForDatePeriod(date: String, period: String): Flow<List<MilkDeliveryEntity>> =
+        db.deliveryDao().observeForDatePeriod(date, period)
     fun observeCustomerBalance(customerId: String): Flow<CustomerBalanceRow?> =
         db.deliveryDao().observeCustomerBalance(customerId)
 
     /** Millilitres already recorded for this customer/date/period, for the soft duplicate warning. */
-    suspend fun existingMl(
-        customerId: String,
-        date: String,
-        period: String,
-        excludeId: String = ""
-    ): Long =
+    suspend fun existingMl(customerId: String, date: String, period: String, excludeId: String = ""): Long =
         db.deliveryDao().existingMlFor(customerId, date, period, excludeId)
 
     /**
@@ -234,15 +210,8 @@ class DeliveryRepository @Inject constructor(private val db: FarmMateDatabase) {
     suspend fun delete(id: String, now: Long = System.currentTimeMillis()) {
         db.withTransaction {
             val d = db.deliveryDao().getById(id) ?: return@withTransaction
-            db.deliveryDao()
-                .upsert(d.copy(deletedAt = now, updatedAt = now, syncStatus = "PENDING"))
-            db.enqueue(
-                "delivery",
-                id,
-                "DELETE",
-                JSONObject().put("id", id).put("deletedAt", now),
-                now
-            )
+            db.deliveryDao().upsert(d.copy(deletedAt = now, updatedAt = now, syncStatus = "PENDING"))
+            db.enqueue("delivery", id, "DELETE", JSONObject().put("id", id).put("deletedAt", now), now)
         }
     }
 }
@@ -253,7 +222,6 @@ class PaymentRepository @Inject constructor(private val db: FarmMateDatabase) {
     fun observeAll(): Flow<List<PaymentEntity>> = db.paymentDao().observeAll()
     fun observeForCustomer(customerId: String): Flow<List<PaymentEntity>> =
         db.paymentDao().observeForCustomer(customerId)
-
     fun observeTotalReceived(): Flow<Long> = db.paymentDao().observeTotalReceived()
     fun observeReceivedBetween(from: String, to: String, customerId: String?): Flow<Long> =
         db.paymentDao().observeReceivedBetween(from, to, customerId)
@@ -304,13 +272,7 @@ class PaymentRepository @Inject constructor(private val db: FarmMateDatabase) {
         db.withTransaction {
             val p = db.paymentDao().getById(id) ?: return@withTransaction
             db.paymentDao().upsert(p.copy(deletedAt = now, updatedAt = now, syncStatus = "PENDING"))
-            db.enqueue(
-                "payment",
-                id,
-                "DELETE",
-                JSONObject().put("id", id).put("deletedAt", now),
-                now
-            )
+            db.enqueue("payment", id, "DELETE", JSONObject().put("id", id).put("deletedAt", now), now)
         }
     }
 }

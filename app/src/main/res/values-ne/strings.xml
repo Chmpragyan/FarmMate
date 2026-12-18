@@ -114,4 +114,73 @@
     <string name="date_bs_month">महिना</string>
     <string name="date_bs_day">गते</string>
     <string name="date_bs_invalid">यो विक्रम सम्वत् मिति अवस्थित छैन वा समर्थित दायरा बाहिर छ</string>
+
+    <!-- Statement and customer account -->
+    <string name="statement_title">खाता विवरण</string>
+    <string name="statement_period">अवधि</string>
+    <string name="statement_opening">सुरुको बाँकी</string>
+    <string name="statement_closing">अन्तिम बाँकी</string>
+    <string name="statement_milk_supplied">आपूर्ति गरिएको दूध</string>
+    <string name="statement_total_sales">कुल बिक्री</string>
+    <string name="statement_total_paid">कुल भुक्तानी</string>
+    <string name="statement_deliveries">वितरणहरू</string>
+    <string name="statement_payments">भुक्तानीहरू</string>
+    <string name="statement_none">यो महिनामा कुनै वितरण वा भुक्तानी छैन</string>
+    <string name="statement_share">PDF पठाउनुहोस्</string>
+    <string name="statement_share_title">विवरण पठाउनुहोस्</string>
+    <string name="statement_pdf_error">PDF बनाउन सकिएन</string>
+    <string name="statement_month_invalid">यो महिना समर्थित विक्रम सम्वत् दायरा बाहिर छ</string>
+    <string name="statement_prev_month">अघिल्लो महिना</string>
+    <string name="statement_next_month">अर्को महिना</string>
+    <string name="statement_generated">%1$s मा तयार गरिएको</string>
+    <string name="statement_page">पृष्ठ %1$d</string>
+    <string name="account_total_balance">कुल बाँकी (हालसम्म)</string>
+    <string name="col_date">मिति</string>
+    <string name="col_qty">परिमाण</string>
+    <string name="col_rate">दर</string>
+    <string name="col_amount">रकम</string>
+    <string name="col_method">तरिका</string>
+    <string name="col_notes">टिप्पणी</string>
+
+    <!-- Backup and restore -->
+    <string name="backup_title">ब्याकअप र पुनर्स्थापना</string>
+    <string name="backup_description">सबै फार्म रेकर्ड एउटा फाइलमा सुरक्षित गरी राख्नुहोस्, जस्तै Google Drive मा वा आफैँलाई पठाएर। फोन हराए वा फेरिए त्यही फाइलबाट पुनर्स्थापना गर्न सकिन्छ।</string>
+    <string name="backup_create">ब्याकअप बनाउनुहोस्</string>
+    <string name="backup_restore">ब्याकअपबाट पुनर्स्थापना</string>
+    <string name="backup_last">पछिल्लो ब्याकअप: %1$s</string>
+    <string name="backup_never">अहिलेसम्म ब्याकअप गरिएको छैन</string>
+    <string name="backup_done">ब्याकअप सुरक्षित भयो</string>
+    <string name="backup_failed">ब्याकअप असफल भयो</string>
+    <string name="restore_confirm_title">सबै डाटा बदल्ने?</string>
+    <string name="restore_confirm_message">यो ब्याकअपमा %1$d ग्राहक, %2$d वितरण र %3$d भुक्तानी छन् (%4$s मा सुरक्षित गरिएको)। पुनर्स्थापना गर्दा यो फोनमा भएका सबै डाटा बदलिन्छ। हालको डाटाको एउटा प्रतिलिपि पहिले राखिन्छ।</string>
+    <string name="restore_action">पुनर्स्थापना गर्नुहोस्</string>
+    <string name="restore_done">डाटा पुनर्स्थापना भयो</string>
+    <string name="restore_invalid">यो फाइल मान्य फार्ममेट ब्याकअप होइन</string>
+    <string name="restore_newer">यो ब्याकअप फार्ममेटको नयाँ संस्करणले बनाएको हो। पहिले एप अपडेट गर्नुहोस्।</string>
+    <string name="restore_failed">पुनर्स्थापना असफल भयो। हालको डाटा परिवर्तन भएको छैन।</string>
+    <string name="backup_reminder_title">आफ्नो डाटाको ब्याकअप लिनुहोस्</string>
+    <string name="backup_reminder_never">तपाईंका रेकर्ड यही फोनमा मात्र छन्।</string>
+    <string name="backup_reminder_old">पछिल्लो ब्याकअप %1$d दिन अघि गरिएको थियो।</string>
+    <string name="backup_reminder_action">अहिले ब्याकअप गर्नुहोस्</string>
+
+    <!-- Quick record -->
+    <string name="action_quick_round">छिटो दर्ता</string>
+    <string name="quick_hint">प्रत्येक ग्राहकको सामान्य परिमाण सुरक्षित गर्न o\'दर्ता\' थिच्नुहोस्। चाहिए भने पहिले घटाउने र बढाउने बटन प्रयोग गर्नुहोस्।</string>
+    <string name="quick_record">दर्ता</string>
+    <string name="quick_record_all">बाँकी सबै दर्ता गर्नुहोस्</string>
+    <string name="quick_record_all_confirm">देखाइएको परिमाणमा %1$d वितरण दर्ता गर्ने?</string>
+    <string name="quick_recorded">दर्ता भयो</string>
+    <string name="quick_empty">यो समयका लागि कुनै ग्राहक तोकिएका छैनन्। प्रत्येक ग्राहकको वितरण तालिका र सामान्य परिमाण जाँच गर्नुहोस्।</string>
+    <string name="quick_all_done">यो समयको सबै दर्ता भइसक्यो</string>
+    <string name="quick_decrease">परिमाण घटाउनुहोस्</string>
+    <string name="quick_increase">परिमाण बढाउनुहोस्</string>
+
+    <!-- Reports and settings additions -->
+    <string name="report_balance_all_time">बाँकी (हालसम्म)</string>
+    <string name="settings_dev_title">डेभलपर उपकरण (डिबग बिल्ड मात्र)</string>
+    <string name="settings_dev_seed">नमुना डाटा लोड गर्नुहोस्</string>
+    <string name="settings_dev_seeded">नमुना डाटा लोड भयो</string>
+    <string name="settings_dev_seed_refused">ग्राहक पहिले नै भएकाले नमुना डाटा लोड गरिएन</string>
+    <string name="settings_version">संस्करण %1$s</string>
+    <string name="restore_undo">पछिल्लो पुनर्स्थापना फिर्ता गर्नुहोस्</string>
 </resources>
