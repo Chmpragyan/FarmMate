@@ -207,4 +207,13 @@
     <string name="dash_last_updated">भर्खरै अपडेट गरियो</string>
     <string name="dash_total_customers">कुल ग्राहक</string>
     <string name="dash_other">अन्य</string>
+    <string name="delivery_records">वितरण रेकर्डहरू</string>
+    <string name="delivery_records_subtitle">चयनित दिनको लागि वितरण समीक्षा र व्यवस्थापन गर्नुहोस्।</string>
+    <string name="delivery_morning_deliveries">बिहानको वितरण</string>
+    <string name="delivery_evening_deliveries">बेलुकीको वितरण</string>
+    <string name="delivery_search_hint">ग्राहक खोज्नुहोस्…</string>
+    <string name="delivery_shift_all">सबै सिफ्ट</string>
+    <string name="delivery_shift_morning">बिहान</string>
+    <string name="delivery_shift_evening">बेलुकी</string>
+    <string name="delivery_deliveries_count">%1$d वटा वितरण</string>
 </resources>

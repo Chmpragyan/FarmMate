@@ -207,4 +207,13 @@
     <string name="dash_last_updated">Last updated · just now</string>
     <string name="dash_total_customers">Total customers</string>
     <string name="dash_other">Other</string>
+    <string name="delivery_records">Delivery records</string>
+    <string name="delivery_records_subtitle">Review and manage deliveries for the selected day.</string>
+    <string name="delivery_morning_deliveries">Morning deliveries</string>
+    <string name="delivery_evening_deliveries">Evening deliveries</string>
+    <string name="delivery_search_hint">Search customers...</string>
+    <string name="delivery_shift_all">All shifts</string>
+    <string name="delivery_shift_morning">Morning</string>
+    <string name="delivery_shift_evening">Evening</string>
+    <string name="delivery_deliveries_count">%1$d deliveries</string>
 </resources>
