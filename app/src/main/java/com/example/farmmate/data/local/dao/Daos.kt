@@ -144,6 +144,12 @@ interface DeliveryDao {
     @Query("SELECT COALESCE(SUM(quantity_ml),0) FROM milk_deliveries WHERE delivery_date = :date AND deleted_at IS NULL")
     fun observeMlForDate(date: String): Flow<Long>
 
+    @Query("SELECT COUNT(*) FROM milk_deliveries WHERE delivery_date = :date AND deleted_at IS NULL")
+    fun observeCountForDate(date: String): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(quantity_ml), 0) FROM milk_deliveries WHERE delivery_date BETWEEN :fromDate AND :toDate AND deleted_at IS NULL")
+    fun observeMlBetween(fromDate: String, toDate: String): Flow<Long>
+
     @Query("SELECT COALESCE(SUM(total_paisa),0) FROM milk_deliveries WHERE delivery_date = :date AND deleted_at IS NULL")
     fun observeSalesForDate(date: String): Flow<Long>
 

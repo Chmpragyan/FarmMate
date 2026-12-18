@@ -1,6 +1,5 @@
 package com.example.farmmate.ui
 
-
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -118,6 +117,9 @@ fun AppNav() {
                     onQuickRecord = { nav.navigate(Routes.QUICK) },
                     onOpenDelivery = { nav.navigate("${Routes.DELIVERY_ENTRY}?id=$it") },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    onAddCustomer = { nav.navigate(Routes.CUSTOMER_EDIT) },
+                    onRecordPayment = { nav.navigate(Routes.PAYMENT_ENTRY) },
+                    onOpenReports = { nav.navigate(Routes.REPORTS) },
                 )
             }
             composable(Routes.DELIVERIES) {

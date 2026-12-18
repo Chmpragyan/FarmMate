@@ -1,6 +1,5 @@
 package com.example.farmmate.data.repository
 
-
 import androidx.room.withTransaction
 import com.example.farmmate.data.local.FarmMateDatabase
 import com.example.farmmate.data.local.dao.CustomerBalanceRow
@@ -141,6 +140,8 @@ class DeliveryRepository @Inject constructor(private val db: FarmMateDatabase) {
     fun observeTotalSales(): Flow<Long> = db.deliveryDao().observeTotalSales()
     suspend fun get(id: String): MilkDeliveryEntity? = db.deliveryDao().getById(id)
     fun observeMlForDate(date: String): Flow<Long> = db.deliveryDao().observeMlForDate(date)
+    fun observeCountForDate(date: String): Flow<Int> = db.deliveryDao().observeCountForDate(date)
+    fun observeMlBetween(fromDate: String, toDate: String): Flow<Long> = db.deliveryDao().observeMlBetween(fromDate, toDate)
     fun observeSalesForDate(date: String): Flow<Long> = db.deliveryDao().observeSalesForDate(date)
     fun observeDailySummary(from: String, to: String, customerId: String?): Flow<List<DaySummaryRow>> =
         db.deliveryDao().observeDailySummary(from, to, customerId)

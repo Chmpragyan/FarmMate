@@ -17,24 +17,26 @@ import androidx.compose.ui.graphics.Color
  */
 internal object Palette {
     // Light
-    val LightBackground = Color(0xFFFFFBF3)
-    val LightOnBackground = Color(0xFF1D1B16)
-    val LightSurfaceContainer = Color(0xFFF6F0E3)
-    val LightSurfaceContainerHigh = Color(0xFFF0EADC)
-    val LightSurfaceVariant = Color(0xFFEAE4D6)
-    val LightOnSurfaceVariant = Color(0xFF4A463C)
-    val LightOutline = Color(0xFF7A7566)
-    val LightOutlineVariant = Color(0xFFCDC6B5)
+    val LightBackground = Color(0xFFF7F8F5)
+    val LightOnBackground = Color(0xFF252B27)
+    val LightSurface = Color(0xFFFFFFFF)
+    val LightOnSurface = Color(0xFF252B27)
+    val LightSurfaceContainer = Color(0xFFEAF2E9)
+    val LightSurfaceContainerHigh = Color(0xFFDFECE0)
+    val LightSurfaceVariant = Color(0xFFEAF2E9)
+    val LightOnSurfaceVariant = Color(0xFF737B74)
+    val LightOutline = Color(0xFFC7D3C5)
+    val LightOutlineVariant = Color(0xFFE0E5DF)
 
-    val LightPrimary = Color(0xFF1F6B3A)
-    val LightPrimaryContainer = Color(0xFFD7EBD9)
-    val LightOnPrimaryContainer = Color(0xFF0E3A1E)
-    val LightSecondary = Color(0xFF6B4F2E)
-    val LightSecondaryContainer = Color(0xFFF1E3CF)
-    val LightOnSecondaryContainer = Color(0xFF3A2810)
-    val LightTertiary = Color(0xFF8A4B00)
-    val LightTertiaryContainer = Color(0xFFFFE2C2)
-    val LightOnTertiaryContainer = Color(0xFF2E1700)
+    val LightPrimary = Color(0xFF285C43)
+    val LightPrimaryContainer = Color(0xFFEAF2E9)
+    val LightOnPrimaryContainer = Color(0xFF163425)
+    val LightSecondary = Color(0xFF737B74)
+    val LightSecondaryContainer = Color(0xFFEAF2E9)
+    val LightOnSecondaryContainer = Color(0xFF252B27)
+    val LightTertiary = Color(0xFFE5A747)
+    val LightTertiaryContainer = Color(0xFFFEF8EE)
+    val LightOnTertiaryContainer = Color(0xFF3B280A)
     val LightError = Color(0xFFB3261E)
     val LightErrorContainer = Color(0xFFFBE0DC)
     val LightOnErrorContainer = Color(0xFF410E0B)
@@ -75,6 +77,21 @@ internal val FarmLightColors = lightColorScheme(
     secondary = Palette.LightSecondary,
     onSecondary = Color.White,
     secondaryContainer = Palette.LightSecondaryContainer,
+    onSecondaryContainer = Palette.LightOnSecondaryContainer,
+    background = Palette.LightBackground,
+    onBackground = Palette.LightOnBackground,
+    surface = Palette.LightSurface,
+    onSurface = Palette.LightOnSurface,
+    surfaceVariant = Palette.LightSurfaceVariant,
+    onSurfaceVariant = Palette.LightOnSurfaceVariant,
+    tertiary = Palette.LightTertiary,
+    tertiaryContainer = Palette.LightTertiaryContainer,
+    onTertiaryContainer = Palette.LightOnTertiaryContainer,
+    error = Palette.LightError,
+    errorContainer = Palette.LightErrorContainer,
+    onErrorContainer = Palette.LightOnErrorContainer,
+    outline = Palette.LightOutline,
+    outlineVariant = Palette.LightOutlineVariant,
 )
 
 internal val FarmDarkColors = darkColorScheme(
