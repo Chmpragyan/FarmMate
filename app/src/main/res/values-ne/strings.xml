@@ -216,4 +216,10 @@
     <string name="delivery_shift_morning">बिहान</string>
     <string name="delivery_shift_evening">बेलुकी</string>
     <string name="delivery_deliveries_count">%1$d वटा वितरण</string>
+    <string name="delivery_add_title">वितरण थप्नुहोस्</string>
+    <string name="delivery_edit_title">वितरण सम्पादन</string>
+    <string name="delivery_add_subtitle">ग्राहक र दूध वितरण विवरणहरू प्रविष्ट गर्नुहोस्।</string>
+    <string name="delivery_shift_title">सिफ्ट</string>
+    <string name="delivery_time_label">समय</string>
+    <string name="action_save_delivery">वितरण सुरक्षित गर्नुहोस्</string>
 </resources>

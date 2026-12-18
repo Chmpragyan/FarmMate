@@ -6,12 +6,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,13 +46,11 @@ import com.example.farmmate.data.repository.DeliveryRepository
 import com.example.farmmate.data.repository.FarmRepository
 import com.example.farmmate.domain.Dates
 import com.example.farmmate.domain.MoneyCalculator
-import com.example.farmmate.ui.components.ChipRow
 import com.example.farmmate.ui.components.ConfirmDialog
 import com.example.farmmate.ui.components.DateField
 import com.example.farmmate.ui.components.FarmTopBar
 import com.example.farmmate.ui.components.litres
 import com.example.farmmate.ui.components.periodLabel
-import com.example.farmmate.ui.components.rupees
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,7 +146,10 @@ class DeliveryEntryViewModel @Inject constructor(
 
     fun addQty(extraMl: Int) = _state.update {
         val current = MoneyCalculator.parseLitresToMl(it.qtyText) ?: 0
-        it.copy(qtyText = MoneyCalculator.formatLitres((current + extraMl).toLong()), invalid = false)
+        it.copy(
+            qtyText = MoneyCalculator.formatLitres((current + extraMl).toLong()),
+            invalid = false
+        )
     }
 
     /** @param next when true, stay on the screen and clear it for the next customer (fast daily entry). */
@@ -147,8 +158,10 @@ class DeliveryEntryViewModel @Inject constructor(
             val s = _state.value
             val ml = MoneyCalculator.parseLitresToMl(s.qtyText)
             val price = MoneyCalculator.parseRupeesToPaisa(s.priceText)
+                ?: s.customers.firstOrNull { it.id == s.customerId }?.pricePaisaPerLitre?.toLong()
+                ?: 5000L
             val cid = s.customerId
-            if (cid == null || ml == null || price == null || price > Int.MAX_VALUE) {
+            if (cid == null || ml == null || price > Int.MAX_VALUE) {
                 _state.update { it.copy(invalid = true) }
                 return@launch
             }
@@ -172,7 +185,16 @@ class DeliveryEntryViewModel @Inject constructor(
                 notes = s.notes,
             )
             if (next) {
-                _state.update { it.copy(customerId = null, qtyText = "", priceText = "", notes = "", duplicateMl = null, invalid = false) }
+                _state.update {
+                    it.copy(
+                        customerId = null,
+                        qtyText = "",
+                        priceText = "",
+                        notes = "",
+                        duplicateMl = null,
+                        invalid = false
+                    )
+                }
             } else {
                 _state.update { it.copy(saved = true, duplicateMl = null) }
             }
@@ -180,42 +202,114 @@ class DeliveryEntryViewModel @Inject constructor(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun DeliveryEntryScreen(onDone: () -> Unit, vm: DeliveryEntryViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(s.saved) { if (s.saved) onDone() }
 
+    var customerExpanded by remember { mutableStateOf(false) }
+    var shiftExpanded by remember { mutableStateOf(false) }
+
+    val selectedCustomerName = s.customers.firstOrNull { it.id == s.customerId }?.name ?: ""
+
     Scaffold(
         topBar = {
             FarmTopBar(
-                stringResource(if (s.isEdit) R.string.delivery_edit else R.string.delivery_new),
+                stringResource(if (s.isEdit) R.string.delivery_edit_title else R.string.delivery_add_title),
                 onBack = onDone,
             )
         },
     ) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier
+                .padding(pad)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.delivery_customer), style = MaterialTheme.typography.titleMedium)
-            ChipRow(
-                items = s.customers,
-                selected = s.customers.firstOrNull { it.id == s.customerId },
-                label = { it.name },
-                onSelect = vm::selectCustomer,
+            Text(
+                stringResource(R.string.delivery_add_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DateField(stringResource(R.string.delivery_date), s.date, vm::setDate, Modifier.weight(1f))
+            // Customer Dropdown
+            ExposedDropdownMenuBox(
+                expanded = customerExpanded,
+                onExpandedChange = { customerExpanded = !customerExpanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedCustomerName,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.delivery_customer)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = customerExpanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                )
+                ExposedDropdownMenu(
+                    expanded = customerExpanded,
+                    onDismissRequest = { customerExpanded = false }
+                ) {
+                    s.customers.forEach { customer ->
+                        DropdownMenuItem(
+                            text = { Text(customer.name) },
+                            onClick = {
+                                vm.selectCustomer(customer)
+                                customerExpanded = false
+                            }
+                        )
+                    }
+                }
             }
-            ChipRow(
-                items = listOf("MORNING", "EVENING"),
-                selected = s.period,
-                label = { periodLabel(it) },
-                onSelect = vm::setPeriod,
+
+            // Delivery Date
+            DateField(
+                stringResource(R.string.delivery_date),
+                s.date,
+                vm::setDate,
+                Modifier.fillMaxWidth()
             )
 
+            // Shift Dropdown
+            ExposedDropdownMenuBox(
+                expanded = shiftExpanded,
+                onExpandedChange = { shiftExpanded = !shiftExpanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = periodLabel(s.period),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.delivery_shift_title)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = shiftExpanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                )
+                ExposedDropdownMenu(
+                    expanded = shiftExpanded,
+                    onDismissRequest = { shiftExpanded = false }
+                ) {
+                    listOf("MORNING", "EVENING").forEach { p ->
+                        DropdownMenuItem(
+                            text = { Text(periodLabel(p)) },
+                            onClick = {
+                                vm.setPeriod(p)
+                                shiftExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Quantity (litres)
             OutlinedTextField(
                 value = s.qtyText,
                 onValueChange = vm::setQty,
@@ -223,45 +317,51 @@ fun DeliveryEntryScreen(onDone: () -> Unit, vm: DeliveryEntryViewModel = hiltVie
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(500 to "+0.5", 1000 to "+1", 2000 to "+2").forEach { (ml, label) ->
-                    AssistChip(onClick = { vm.addQty(ml) }, label = { Text(label) })
-                }
-            }
 
+            // Time Field
             OutlinedTextField(
-                value = s.priceText,
-                onValueChange = vm::setPrice,
-                label = { Text(stringResource(R.string.delivery_price)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
+                value = "06:00 AM",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(stringResource(R.string.delivery_time_label)) },
+                trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text(
-                "${stringResource(R.string.delivery_total)}: ${rupees(s.totalPaisa)}",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            OutlinedTextField(
-                value = s.notes,
-                onValueChange = vm::setNotes,
-                label = { Text(stringResource(R.string.delivery_notes)) },
-                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
             )
 
             if (s.invalid) {
-                Text(stringResource(R.string.error_invalid), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(R.string.error_invalid),
+                    color = MaterialTheme.colorScheme.error
+                )
             }
 
-            Button(onClick = { vm.save() }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_save))
-            }
-            if (!s.isEdit) {
-                OutlinedButton(onClick = { vm.save(next = true) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.action_save_next))
+            // Bottom Buttons (Cancel & Save Delivery)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDone,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                Button(
+                    onClick = { vm.save() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text(stringResource(R.string.action_save_delivery))
                 }
             }
         }

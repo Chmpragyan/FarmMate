@@ -3,6 +3,7 @@ package com.example.farmmate.ui.components
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.farmmate.R
 import com.example.farmmate.domain.BsCalendar
@@ -38,6 +41,8 @@ import com.example.farmmate.domain.BsDate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** "27 Mangsir 2083" (or Nepali month name), or null when the date is outside the supported BS range. */
 @RequiresApi(Build.VERSION_CODES.O)
@@ -58,8 +63,7 @@ fun dualDate(iso: String): String {
 }
 
 /**
- * Date button that shows both Gregorian and Bikram Sambat dates. The dialog accepts either calendar;
- * the value is always handed back (and stored) as a Gregorian [LocalDate].
+ * Date field styled as an OutlinedTextField with a calendar icon matching modern design guidelines.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,19 +75,23 @@ fun DateField(
     modifier: Modifier = Modifier
 ) {
     var show by remember { mutableStateOf(false) }
+    val formatted = DateTimeFormatter.ofPattern("MM/dd/yyyy", Locale.ENGLISH).format(date)
     val bs = bsText(date)
+    val displayValue = if (bs != null) "$formatted · $bs" else formatted
 
-    OutlinedButton(onClick = { show = true }, modifier = modifier) {
-        Column {
-            Text("$label: $date", maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (bs != null) Text(
-                bs,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    OutlinedTextField(
+        value = displayValue,
+        onValueChange = {},
+        readOnly = true,
+        label = { Text(label) },
+        trailingIcon = {
+            IconButton(onClick = { show = true }) {
+                Icon(Icons.Filled.DateRange, contentDescription = null)
+            }
+        },
+        modifier = modifier.clickable { show = true },
+        shape = MaterialTheme.shapes.medium,
+    )
 
     if (show) {
         var useBs by remember { mutableStateOf(false) }
