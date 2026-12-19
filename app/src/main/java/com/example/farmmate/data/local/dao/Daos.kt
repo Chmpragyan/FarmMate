@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.example.farmmate.data.local.entity.CustomerEntity
 import com.example.farmmate.data.local.entity.FarmEntity
 import com.example.farmmate.data.local.entity.MilkDeliveryEntity
@@ -47,7 +48,7 @@ data class CustomerPeriodRow(
 
 @Dao
 interface FarmDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(farm: FarmEntity)
 
     @Query("SELECT * FROM farms LIMIT 1")
@@ -62,7 +63,7 @@ interface FarmDao {
 
 @Dao
 interface CustomerDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(customer: CustomerEntity)
 
     @Query("SELECT * FROM customers WHERE id = :id AND deleted_at IS NULL")
@@ -96,7 +97,7 @@ interface CustomerDao {
 
 @Dao
 interface DeliveryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(delivery: MilkDeliveryEntity)
 
     @Query("SELECT * FROM milk_deliveries WHERE id = :id AND deleted_at IS NULL")
@@ -249,7 +250,7 @@ interface DeliveryDao {
 
 @Dao
 interface PaymentDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(payment: PaymentEntity)
 
     @Query("SELECT * FROM payments WHERE id = :id AND deleted_at IS NULL")
@@ -300,7 +301,7 @@ interface PaymentDao {
 
 @Dao
 interface PriceHistoryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(row: PriceHistoryEntity)
 
     @Query("SELECT * FROM price_history WHERE customer_id = :customerId ORDER BY effective_from DESC, created_at DESC")
@@ -315,7 +316,7 @@ interface PriceHistoryDao {
 
 @Dao
 interface SyncQueueDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun enqueue(item: SyncQueueEntity)
 
     @Query("SELECT * FROM sync_queue ORDER BY created_at ASC LIMIT :limit")

@@ -90,14 +90,21 @@ fun AppNav() {
                             selected = route == t.route,
                             onClick = {
                                 nav.navigate(t.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo(nav.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
                             },
                             icon = { Icon(t.icon, contentDescription = null) },
                             label = {
-                                Text(stringResource(t.label), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    stringResource(t.label),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             },
                         )
                     }
@@ -151,7 +158,11 @@ fun AppNav() {
                 DeliveryEntryScreen(onDone = { nav.popBackStack() })
             }
             composable("${Routes.CUSTOMER_EDIT}?id={id}", arguments = listOf(optionalArg("id"))) {
-                CustomerEditScreen(onDone = { nav.popBackStack() })
+                CustomerEditScreen(
+                    onDone = { nav.popBackStack() },
+                    // The account page of a deleted customer would be empty, so go back to the list.
+                    onDeleted = { nav.popBackStack(Routes.CUSTOMERS, inclusive = false) },
+                )
             }
             composable(
                 "${Routes.CUSTOMER_ACCOUNT}/{id}",
@@ -163,7 +174,10 @@ fun AppNav() {
                     onRecordPayment = { nav.navigate("${Routes.PAYMENT_ENTRY}?customerId=$it") },
                 )
             }
-            composable("${Routes.PAYMENT_ENTRY}?customerId={customerId}", arguments = listOf(optionalArg("customerId"))) {
+            composable(
+                "${Routes.PAYMENT_ENTRY}?customerId={customerId}",
+                arguments = listOf(optionalArg("customerId"))
+            ) {
                 PaymentEntryScreen(onDone = { nav.popBackStack() })
             }
         }

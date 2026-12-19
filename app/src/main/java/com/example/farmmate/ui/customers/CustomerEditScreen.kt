@@ -86,16 +86,11 @@ class CustomerEditViewModel @Inject constructor(
                 customers.get(editId)?.let { c ->
                     _state.update {
                         it.copy(
-                            code = c.code,
-                            name = c.name,
-                            phone = c.phone.orEmpty(),
-                            address = c.address.orEmpty(),
+                            code = c.code, name = c.name, phone = c.phone.orEmpty(), address = c.address.orEmpty(),
                             qtyText = if (c.defaultQtyMl > 0) MoneyCalculator.formatLitres(c.defaultQtyMl.toLong()) else "",
                             priceText = MoneyCalculator.formatRupeesPlain(c.pricePaisaPerLitre.toLong()),
-                            schedule = c.deliverySchedule,
-                            billing = c.billingCycle,
-                            active = c.status == "ACTIVE",
-                            notes = c.notes.orEmpty(),
+                            schedule = c.deliverySchedule, billing = c.billingCycle,
+                            active = c.status == "ACTIVE", notes = c.notes.orEmpty(),
                         )
                     }
                 }
@@ -103,17 +98,14 @@ class CustomerEditViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         code = customers.nextCode(farm.id),
-                        priceText = if (farm.defaultPricePaisa > 0) MoneyCalculator.formatRupeesPlain(
-                            farm.defaultPricePaisa.toLong()
-                        ) else "",
+                        priceText = if (farm.defaultPricePaisa > 0) MoneyCalculator.formatRupeesPlain(farm.defaultPricePaisa.toLong()) else "",
                     )
                 }
             }
         }
     }
 
-    fun update(block: (CustomerFormState) -> CustomerFormState) =
-        _state.update { block(it).copy(invalid = false) }
+    fun update(block: (CustomerFormState) -> CustomerFormState) = _state.update { block(it).copy(invalid = false) }
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun save() {
@@ -138,11 +130,7 @@ class CustomerEditViewModel @Inject constructor(
                 ),
                 today = Dates.today().toString(),
             )
-            if (result is SaveResult.Saved) _state.update { it.copy(saved = true) } else _state.update {
-                it.copy(
-                    invalid = true
-                )
-            }
+            if (result is SaveResult.Saved) _state.update { it.copy(saved = true) } else _state.update { it.copy(invalid = true) }
         }
     }
 
@@ -154,6 +142,7 @@ class CustomerEditViewModel @Inject constructor(
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun CustomerEditScreen(
     onDone: () -> Unit,
@@ -167,62 +156,29 @@ fun CustomerEditScreen(
 
     Scaffold(
         topBar = {
-            FarmTopBar(
-                stringResource(if (s.isEdit) R.string.customer_edit else R.string.customer_new),
-                onBack = onDone
-            )
+            FarmTopBar(stringResource(if (s.isEdit) R.string.customer_edit else R.string.customer_new), onBack = onDone)
         },
     ) { pad ->
         Column(
-            Modifier
-                .padding(pad)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(s.code, style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(
-                s.name,
-                { v -> vm.update { it.copy(name = v) } },
-                label = { Text(stringResource(R.string.customer_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                s.phone,
-                { v -> vm.update { it.copy(phone = v) } },
-                label = { Text(stringResource(R.string.customer_phone)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                s.address,
-                { v -> vm.update { it.copy(address = v) } },
-                label = { Text(stringResource(R.string.customer_address)) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                s.qtyText,
-                { v -> vm.update { it.copy(qtyText = v) } },
-                label = { Text(stringResource(R.string.customer_default_qty)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                s.priceText,
-                { v -> vm.update { it.copy(priceText = v) } },
-                label = { Text(stringResource(R.string.customer_price)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
+            OutlinedTextField(s.name, { v -> vm.update { it.copy(name = v) } },
+                label = { Text(stringResource(R.string.customer_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(s.phone, { v -> vm.update { it.copy(phone = v) } },
+                label = { Text(stringResource(R.string.customer_phone)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(s.address, { v -> vm.update { it.copy(address = v) } },
+                label = { Text(stringResource(R.string.customer_address)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(s.qtyText, { v -> vm.update { it.copy(qtyText = v) } },
+                label = { Text(stringResource(R.string.customer_default_qty)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(s.priceText, { v -> vm.update { it.copy(priceText = v) } },
+                label = { Text(stringResource(R.string.customer_price)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
 
-            Text(
-                stringResource(R.string.customer_schedule),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text(stringResource(R.string.customer_schedule), style = MaterialTheme.typography.titleMedium)
             ChipRow(
                 items = listOf("MORNING", "EVENING", "BOTH"),
                 selected = s.schedule,
@@ -238,10 +194,7 @@ fun CustomerEditScreen(
                 onSelect = { v -> vm.update { it.copy(schedule = v) } },
             )
 
-            Text(
-                stringResource(R.string.customer_billing),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text(stringResource(R.string.customer_billing), style = MaterialTheme.typography.titleMedium)
             ChipRow(
                 items = listOf("DAILY", "WEEKLY", "MONTHLY"),
                 selected = s.billing,
@@ -257,10 +210,7 @@ fun CustomerEditScreen(
                 onSelect = { v -> vm.update { it.copy(billing = v) } },
             )
 
-            Text(
-                stringResource(R.string.customer_status),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text(stringResource(R.string.customer_status), style = MaterialTheme.typography.titleMedium)
             ChipRow(
                 items = listOf(true, false),
                 selected = s.active,
@@ -268,27 +218,14 @@ fun CustomerEditScreen(
                 onSelect = { v -> vm.update { it.copy(active = v) } },
             )
 
-            OutlinedTextField(
-                s.notes,
-                { v -> vm.update { it.copy(notes = v) } },
-                label = { Text(stringResource(R.string.customer_notes)) },
-                modifier = Modifier.fillMaxWidth()
-            )
+            OutlinedTextField(s.notes, { v -> vm.update { it.copy(notes = v) } },
+                label = { Text(stringResource(R.string.customer_notes)) }, modifier = Modifier.fillMaxWidth())
 
-            if (s.invalid) Text(
-                stringResource(R.string.error_invalid),
-                color = MaterialTheme.colorScheme.error
-            )
+            if (s.invalid) Text(stringResource(R.string.error_invalid), color = MaterialTheme.colorScheme.error)
 
-            Button(
-                onClick = vm::save,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.action_save)) }
+            Button(onClick = vm::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
             if (s.isEdit) {
-                OutlinedButton(
-                    onClick = { confirmDelete = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_delete))
                 }
             }
