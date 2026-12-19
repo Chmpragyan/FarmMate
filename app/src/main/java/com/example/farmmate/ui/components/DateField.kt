@@ -62,6 +62,14 @@ fun dualDate(iso: String): String {
     return "$iso · $bs"
 }
 
+/** "27 Mangsir 2083" for a stored ISO date. Falls back to the ISO date alone if outside BS range. */
+@RequiresApi(Build.VERSION_CODES.O)
+@Composable
+fun bsDate(iso: String): String {
+    val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return iso
+    return bsText(date) ?: iso
+}
+
 /**
  * Date field styled as an OutlinedTextField with a calendar icon matching modern design guidelines.
  */

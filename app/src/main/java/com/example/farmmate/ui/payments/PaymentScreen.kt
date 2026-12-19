@@ -2,18 +2,22 @@ package com.example.farmmate.ui.payments
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,9 +45,9 @@ import com.example.farmmate.data.repository.PaymentRepository
 import com.example.farmmate.ui.components.ConfirmDialog
 import com.example.farmmate.ui.components.EmptyText
 import com.example.farmmate.ui.components.FarmTopBar
-import com.example.farmmate.ui.components.SyncBadge
-import com.example.farmmate.ui.components.dualDate
+import com.example.farmmate.ui.components.bsDate
 import com.example.farmmate.ui.components.rupees
+import com.example.farmmate.ui.theme.amountPaid
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -97,27 +101,13 @@ fun PaymentsScreen(onAdd: () -> Unit, vm: PaymentsViewModel = hiltViewModel()) {
         LazyColumn(
             Modifier.padding(pad),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (items.isEmpty()) {
                 item { EmptyText() }
             } else {
                 items(items, key = { it.payment.id }) { row ->
-                    val p = row.payment
-                    Card(Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(row.customerName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${dualDate(p.paymentDate)} · ${methodLabel(p.method)}", style = MaterialTheme.typography.bodyMedium)
-                                p.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2) }
-                                SyncBadge(p.syncStatus)
-                            }
-                            Text(rupees(p.amountPaisa), style = MaterialTheme.typography.titleMedium)
-                            IconButton(onClick = { deleting = p.id }) {
-                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
-                            }
-                        }
-                    }
+                    PaymentItemCard(row = row, onDelete = { deleting = row.payment.id })
                 }
             }
         }
@@ -130,5 +120,103 @@ fun PaymentsScreen(onAdd: () -> Unit, vm: PaymentsViewModel = hiltViewModel()) {
             onConfirm = { vm.delete(id); deleting = null },
             onDismiss = { deleting = null },
         )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Composable
+fun PaymentItemCard(row: PaymentListItem, onDelete: () -> Unit) {
+    val p = row.payment
+    val initials = row.customerName.split(" ").let { parts ->
+        if (parts.size >= 2) "${parts[0].take(1)}${parts[1].take(1)}"
+        else row.customerName.take(2)
+    }.uppercase()
+
+    val methodText = when (p.method) {
+        "CASH" -> "💵 " + stringResource(R.string.payment_cash)
+        "BANK_TRANSFER" -> "🏦 " + stringResource(R.string.payment_bank)
+        "DIGITAL_WALLET" -> "📱 " + stringResource(R.string.payment_wallet)
+        else -> "💳 " + stringResource(R.string.payment_other)
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Initials Avatar
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = row.customerName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = MaterialTheme.shapes.extraSmall,
+                    ) {
+                        Text(
+                            text = methodText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = bsDate(p.paymentDate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!p.notes.isNullOrBlank()) {
+                    Text(
+                        text = p.notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = rupees(p.amountPaisa),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.amountPaid
+                )
+                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
     }
 }
