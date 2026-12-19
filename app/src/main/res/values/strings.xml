@@ -222,4 +222,16 @@
     <string name="delivery_shift_title">Shift</string>
     <string name="delivery_time_label">Time</string>
     <string name="action_save_delivery">Save delivery</string>
+    <string name="report_farm_performance">Farm performance</string>
+    <string name="report_farm_performance_desc">Compare milk, sales and payments across daily, weekly or monthly periods.</string>
+    <string name="report_collection_trend">Milk Collection Trend</string>
+    <string name="report_collection_trend_desc">Recorded volume by shift</string>
+    <string name="report_customer_wise">Customer-wise report</string>
+    <string name="report_customer_wise_desc">Period totals and current balances by customer.</string>
+    <string name="report_in_selected_period">In selected period</string>
+    <string name="report_from_deliveries">From milk deliveries</string>
+    <string name="report_due_today">Due as of today</string>
+    <string name="report_milk">Milk</string>
+    <string name="report_paid">Paid</string>
+    <string name="report_balance">Balance</string>
 </resources>

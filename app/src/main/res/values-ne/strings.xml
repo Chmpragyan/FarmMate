@@ -222,4 +222,16 @@
     <string name="delivery_shift_title">सिफ्ट</string>
     <string name="delivery_time_label">समय</string>
     <string name="action_save_delivery">वितरण सुरक्षित गर्नुहोस्</string>
+    <string name="report_farm_performance">फार्म कार्यसम्पादन</string>
+    <string name="report_farm_performance_desc">दैनिक, साप्ताहिक वा मासिक अवधिहरूमा दूध, बिक्री र भुक्तानीहरू तुलना गर्नुहोस्।</string>
+    <string name="report_collection_trend">दूध संकलन प्रवृत्ति</string>
+    <string name="report_collection_trend_desc">सिफ्ट अनुसार रेकर्ड गरिएको मात्रा</string>
+    <string name="report_customer_wise">ग्राहक-अनुसारको रिपोर्ट</string>
+    <string name="report_customer_wise_desc">ग्राहक अनुसार अवधि कुल र हालको बाँकी रकम।</string>
+    <string name="report_in_selected_period">चयनित अवधिमा</string>
+    <string name="report_from_deliveries">दूध वितरणबाट</string>
+    <string name="report_due_today">आजसम्म बाँकी</string>
+    <string name="report_milk">दूध</string>
+    <string name="report_paid">तिरेको</string>
+    <string name="report_balance">बाँकी</string>
 </resources>
