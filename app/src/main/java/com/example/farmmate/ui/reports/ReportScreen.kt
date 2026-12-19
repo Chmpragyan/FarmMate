@@ -57,6 +57,7 @@ import com.example.farmmate.ui.components.EmptyText
 import com.example.farmmate.ui.components.FarmTopBar
 import com.example.farmmate.ui.components.litres
 import com.example.farmmate.ui.components.rupees
+import com.example.farmmate.ui.customers.CustomerStatementDialog
 import com.example.farmmate.ui.theme.amountDue
 import com.example.farmmate.ui.theme.amountPaid
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -112,7 +113,6 @@ class ReportsViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
-    onOpenCustomerStatement: (String) -> Unit = {},
     vm: ReportsViewModel = hiltViewModel()
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -122,6 +122,7 @@ fun ReportsScreen(
 
     var rangeExpanded by remember { mutableStateOf(false) }
     var customerExpanded by remember { mutableStateOf(false) }
+    var activeStatementCustomerId by remember { mutableStateOf<String?>(null) }
 
     val rangeLabel = when (days) {
         7 -> stringResource(R.string.report_range_7)
@@ -325,10 +326,17 @@ fun ReportsScreen(
                 item { EmptyText() }
             } else {
                 items(s.rows, key = { it.customerId }) { b ->
-                    CustomerReportCard(row = b, onStatement = { onOpenCustomerStatement(b.customerId) })
+                    CustomerReportCard(row = b, onStatement = { activeStatementCustomerId = b.customerId })
                 }
             }
         }
+    }
+
+    activeStatementCustomerId?.let { cid ->
+        CustomerStatementDialog(
+            customerId = cid,
+            onDismiss = { activeStatementCustomerId = null }
+        )
     }
 }
 

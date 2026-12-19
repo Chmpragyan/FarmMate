@@ -145,11 +145,7 @@ fun AppNav() {
             composable(Routes.PAYMENTS) {
                 PaymentsScreen(onAdd = { nav.navigate(Routes.PAYMENT_ENTRY) })
             }
-            composable(Routes.REPORTS) {
-                ReportsScreen(
-                    onOpenCustomerStatement = { nav.navigate("${Routes.CUSTOMER_ACCOUNT}/$it") }
-                )
-            }
+            composable(Routes.REPORTS) { ReportsScreen() }
             composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
 
             composable(Routes.QUICK) {
