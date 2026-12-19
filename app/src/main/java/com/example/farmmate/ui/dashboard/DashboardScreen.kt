@@ -119,8 +119,10 @@ class DashboardViewModel @Inject constructor(
 
     @RequiresApi(Build.VERSION_CODES.O)
     private val today = Dates.today().toString()
+
     @RequiresApi(Build.VERSION_CODES.O)
     private val yesterday = Dates.today().minusDays(1).toString()
+
     @RequiresApi(Build.VERSION_CODES.O)
     private val startOfMonth = Dates.today().withDayOfMonth(1).toString()
 
@@ -200,7 +202,8 @@ fun DashboardScreen(
         else -> stringResource(R.string.greeting_evening)
     }
 
-    val currentDateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH))
+    val currentDateStr =
+        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH))
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Today's Barn, 1 = Farm Stats
 
@@ -229,7 +232,10 @@ fun DashboardScreen(
                     }
                     LanguageSelectorAction()
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.settings_title)
+                        )
                     }
                 }
             )
@@ -289,7 +295,10 @@ fun DashboardScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .background(Color.White.copy(alpha = 0.2f), MaterialTheme.shapes.extraSmall),
+                                        .background(
+                                            Color.White.copy(alpha = 0.2f),
+                                            MaterialTheme.shapes.extraSmall
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -323,7 +332,11 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.2f)),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White.copy(
+                                        alpha = 0.2f
+                                    )
+                                ),
                                 shape = MaterialTheme.shapes.extraSmall,
                             ) {
                                 Text(
@@ -364,7 +377,10 @@ fun DashboardScreen(
                         ),
                         shape = MaterialTheme.shapes.small,
                     ) {
-                        Text(stringResource(R.string.dash_barn), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.dash_barn),
+                            style = MaterialTheme.typography.titleSmall
+                        )
                     }
                     OutlinedButton(
                         onClick = { selectedTab = 1 },
@@ -377,7 +393,10 @@ fun DashboardScreen(
                         ),
                         shape = MaterialTheme.shapes.small,
                     ) {
-                        Text(stringResource(R.string.dash_stats), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.dash_stats),
+                            style = MaterialTheme.typography.titleSmall
+                        )
                     }
                 }
             }
@@ -392,13 +411,25 @@ fun DashboardScreen(
                         MetricCard(
                             title = stringResource(R.string.dash_total_customers),
                             value = s.totalCustomers.toString(),
-                            icon = { Icon(Icons.Filled.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.People,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
                             title = stringResource(R.string.dash_other),
                             value = s.otherCount.toString(),
-                            icon = { Icon(Icons.Filled.Category, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Category,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -411,13 +442,25 @@ fun DashboardScreen(
                         MetricCard(
                             title = stringResource(R.string.dash_today_milk),
                             value = litres(s.todayMl),
-                            icon = { Icon(Icons.Filled.Agriculture, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Agriculture,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
                             title = stringResource(R.string.dash_monthly_milk),
                             value = litres(s.monthlyMl),
-                            icon = { Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.BarChart,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -431,13 +474,25 @@ fun DashboardScreen(
                         MetricCard(
                             title = stringResource(R.string.dash_total_income),
                             value = rupees(s.totalIncomePaisa),
-                            icon = { Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.BarChart,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
                             title = stringResource(R.string.dash_total_expenses),
                             value = rupees(0L),
-                            icon = { Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.BarChart,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
                             modifier = Modifier.weight(1f),
                             valueColor = MaterialTheme.colorScheme.error
                         )
@@ -451,14 +506,26 @@ fun DashboardScreen(
                         MetricCard(
                             title = stringResource(R.string.dash_received),
                             value = rupees(s.receivedPaisa),
-                            icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.WaterDrop,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
                             modifier = Modifier.weight(1f),
                             valueColor = MaterialTheme.colorScheme.amountPaid
                         )
                         MetricCard(
                             title = stringResource(R.string.dash_outstanding),
                             value = rupees(s.outstandingPaisa),
-                            icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.WaterDrop,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary
+                                )
+                            },
                             modifier = Modifier.weight(1f),
                             valueColor = MaterialTheme.colorScheme.amountDue
                         )
@@ -490,7 +557,9 @@ fun DashboardScreen(
                 ) {
                     OutlinedButton(
                         onClick = onQuickRecord,
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
@@ -502,7 +571,9 @@ fun DashboardScreen(
                     }
                     OutlinedButton(
                         onClick = onAddCustomer,
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
@@ -514,7 +585,9 @@ fun DashboardScreen(
                     }
                     OutlinedButton(
                         onClick = onRecordPayment,
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
