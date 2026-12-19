@@ -234,4 +234,7 @@
     <string name="report_milk">दूध</string>
     <string name="report_paid">तिरेको</string>
     <string name="report_balance">बाँकी</string>
+    <string name="payment_ledger">भुक्तानी खाता</string>
+    <string name="payment_ledger_desc">ग्राहकहरूबाट नगद र स्थानान्तरण भुक्तानीहरू।</string>
+    <string name="payment_record_btn">भुक्तानी रेकर्ड</string>
 </resources>

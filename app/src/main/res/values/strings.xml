@@ -234,4 +234,7 @@
     <string name="report_milk">Milk</string>
     <string name="report_paid">Paid</string>
     <string name="report_balance">Balance</string>
+    <string name="payment_ledger">Payment ledger</string>
+    <string name="payment_ledger_desc">Cash and transfer payments from customers.</string>
+    <string name="payment_record_btn">Record Payment</string>
 </resources>
