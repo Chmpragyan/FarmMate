@@ -19,10 +19,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,12 +100,6 @@ class DeliveriesViewModel @Inject constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    val allItemsForSummary: StateFlow<List<DeliveryWithCustomer>> =
-        combine(customerId, from, to) { c, f, t -> Filter(c, f, t) }
-            .flatMapLatest { f -> deliveries.observeFiltered(f.customerId, f.from.toString(), f.to.toString()) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     fun delete(id: String) {
         viewModelScope.launch { deliveries.delete(id) }
     }
@@ -123,125 +116,60 @@ fun DeliveriesScreen(
     vm: DeliveriesViewModel = hiltViewModel(),
 ) {
     val list by vm.items.collectAsStateWithLifecycle()
-    val allItems by vm.allItemsForSummary.collectAsStateWithLifecycle()
     val selectedShift by vm.shift.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
 
-    val morningDeliveries = allItems.filter { it.period == "MORNING" }
-    val eveningDeliveries = allItems.filter { it.period == "EVENING" }
-    val morningMl = morningDeliveries.sumOf { it.quantityMl.toLong() }
-    val eveningMl = eveningDeliveries.sumOf { it.quantityMl.toLong() }
-
     Scaffold(
         topBar = { FarmTopBar(stringResource(R.string.nav_deliveries)) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_record_delivery))
-            }
-        },
     ) { pad ->
         LazyColumn(
             Modifier.padding(pad),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Summary Cards for Morning & Evening
+            // Delivery Records Header Card
             item {
-                Row(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
                 ) {
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Text(
+                            stringResource(R.string.delivery_records),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            stringResource(R.string.delivery_records_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = onAdd,
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = MaterialTheme.shapes.medium,
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(text = "☀️", fontSize = 16.sp)
-                                Text(
-                                    stringResource(R.string.delivery_morning_deliveries),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
-                            }
-                            Text(
-                                litres(morningMl),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                stringResource(R.string.delivery_deliveries_count, morningDeliveries.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(text = "🌙", fontSize = 16.sp)
-                                Text(
-                                    stringResource(R.string.delivery_evening_deliveries),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
-                            }
-                            Text(
-                                litres(eveningMl),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                stringResource(R.string.delivery_deliveries_count, eveningDeliveries.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                            Text(stringResource(R.string.action_record_delivery), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
             }
 
-            // Section Header & Search
+            // Search Bar & Shift Filters
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        stringResource(R.string.delivery_records),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        stringResource(R.string.delivery_records_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
                     OutlinedTextField(
                         value = query,
                         onValueChange = { vm.query.value = it },
                         placeholder = { Text(stringResource(R.string.delivery_search_hint)) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                     )
 
@@ -260,13 +188,19 @@ fun DeliveriesScreen(
                             OutlinedButton(
                                 onClick = { vm.setShift(s) },
                                 modifier = Modifier.weight(1f).height(40.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = if (selectedShift == s) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                                     contentColor = if (selectedShift == s) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 shape = MaterialTheme.shapes.small,
                             ) {
-                                Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Visible
+                                )
                             }
                         }
                     }

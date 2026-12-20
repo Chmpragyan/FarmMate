@@ -68,6 +68,7 @@ data class DeliveryEntryState(
     val period: String = Dates.defaultPeriod(),
     val qtyText: String = "",
     val priceText: String = "",
+    val timeText: String = "06:00 AM",
     val notes: String = "",
     val isEdit: Boolean = false,
     /** Non-null while asking the user to confirm a possible duplicate (litres already recorded, in ml). */
@@ -108,6 +109,12 @@ class DeliveryEntryViewModel @Inject constructor(
         if (editId != null) {
             viewModelScope.launch {
                 deliveries.get(editId)?.let { d ->
+                    val fullNotes = d.notes.orEmpty()
+                    val timeRegex = Regex("Time:\\s*([0-9]{1,2}:[0-9]{2}\\s*[AP]M)", RegexOption.IGNORE_CASE)
+                    val match = timeRegex.find(fullNotes)
+                    val time = match?.groupValues?.get(1) ?: if (d.period == "MORNING") "06:00 AM" else "05:00 PM"
+                    val cleanNotes = fullNotes.replace(timeRegex, "").trim().removePrefix("-").trim()
+
                     _state.update {
                         it.copy(
                             customerId = d.customerId,
@@ -116,7 +123,8 @@ class DeliveryEntryViewModel @Inject constructor(
                             qtyText = MoneyCalculator.formatLitres(d.quantityMl.toLong()),
                             // The price stored on the delivery, not the customer's current price.
                             priceText = MoneyCalculator.formatRupeesPlain(d.pricePaisaPerLitre.toLong()),
-                            notes = d.notes.orEmpty(),
+                            timeText = time,
+                            notes = cleanNotes,
                         )
                     }
                 }
@@ -136,30 +144,18 @@ class DeliveryEntryViewModel @Inject constructor(
     fun setDate(d: LocalDate) = _state.update { it.copy(date = d) }
     fun setPeriod(p: String) = _state.update { it.copy(period = p) }
     fun setQty(t: String) = _state.update { it.copy(qtyText = t, invalid = false) }
-    fun setPrice(t: String) = _state.update { it.copy(priceText = t, invalid = false) }
+    fun setTime(t: String) = _state.update { it.copy(timeText = t) }
     fun setNotes(t: String) = _state.update { it.copy(notes = t) }
     fun dismissDuplicate() = _state.update { it.copy(duplicateMl = null) }
 
-    // Remembers whether "Save and add next" triggered the duplicate dialog, so confirming keeps that choice.
-    private var pendingNext = false
-    fun confirmDuplicate() = save(next = pendingNext, confirmedDuplicate = true)
-
-    fun addQty(extraMl: Int) = _state.update {
-        val current = MoneyCalculator.parseLitresToMl(it.qtyText) ?: 0
-        it.copy(
-            qtyText = MoneyCalculator.formatLitres((current + extraMl).toLong()),
-            invalid = false
-        )
-    }
+    fun confirmDuplicate() = save(confirmedDuplicate = true)
 
     /** @param next when true, stay on the screen and clear it for the next customer (fast daily entry). */
-    fun save(next: Boolean = false, confirmedDuplicate: Boolean = false) {
+    fun save(confirmedDuplicate: Boolean = false) {
         viewModelScope.launch {
             val s = _state.value
             val ml = MoneyCalculator.parseLitresToMl(s.qtyText)
-            val price = MoneyCalculator.parseRupeesToPaisa(s.priceText)
-                ?: s.customers.firstOrNull { it.id == s.customerId }?.pricePaisaPerLitre?.toLong()
-                ?: 5000L
+            val price = MoneyCalculator.parseRupeesToPaisa(s.priceText) ?: s.customers.firstOrNull { it.id == s.customerId }?.pricePaisaPerLitre?.toLong() ?: 5000L
             val cid = s.customerId
             if (cid == null || ml == null || price > Int.MAX_VALUE) {
                 _state.update { it.copy(invalid = true) }
@@ -169,11 +165,16 @@ class DeliveryEntryViewModel @Inject constructor(
             if (!s.isEdit && !confirmedDuplicate) {
                 val existing = deliveries.existingMl(cid, s.date.toString(), s.period)
                 if (existing > 0) {
-                    pendingNext = next
                     _state.update { it.copy(duplicateMl = existing) }
                     return@launch
                 }
             }
+            val timePrefixedNotes = if (s.timeText.isNotBlank()) {
+                if (s.notes.isNotBlank()) "Time: ${s.timeText} - ${s.notes}" else "Time: ${s.timeText}"
+            } else {
+                s.notes
+            }
+
             deliveries.save(
                 id = editId,
                 farmId = farms.ensureFarm().id,
@@ -182,22 +183,9 @@ class DeliveryEntryViewModel @Inject constructor(
                 period = s.period,
                 quantityMl = ml,
                 pricePaisaPerLitre = price.toInt(),
-                notes = s.notes,
+                notes = timePrefixedNotes,
             )
-            if (next) {
-                _state.update {
-                    it.copy(
-                        customerId = null,
-                        qtyText = "",
-                        priceText = "",
-                        notes = "",
-                        duplicateMl = null,
-                        invalid = false
-                    )
-                }
-            } else {
-                _state.update { it.copy(saved = true, duplicateMl = null) }
-            }
+            _state.update { it.copy(saved = true, duplicateMl = null) }
         }
     }
 }
@@ -247,9 +235,7 @@ fun DeliveryEntryScreen(onDone: () -> Unit, vm: DeliveryEntryViewModel = hiltVie
                     readOnly = true,
                     label = { Text(stringResource(R.string.delivery_customer)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = customerExpanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth(),
+                    modifier = Modifier.menuAnchor().fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                 )
                 ExposedDropdownMenu(
@@ -288,9 +274,7 @@ fun DeliveryEntryScreen(onDone: () -> Unit, vm: DeliveryEntryViewModel = hiltVie
                     readOnly = true,
                     label = { Text(stringResource(R.string.delivery_shift_title)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = shiftExpanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth(),
+                    modifier = Modifier.menuAnchor().fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                 )
                 ExposedDropdownMenu(
@@ -322,43 +306,34 @@ fun DeliveryEntryScreen(onDone: () -> Unit, vm: DeliveryEntryViewModel = hiltVie
 
             // Time Field
             OutlinedTextField(
-                value = "06:00 AM",
-                onValueChange = {},
-                readOnly = true,
+                value = s.timeText,
+                onValueChange = vm::setTime,
                 label = { Text(stringResource(R.string.delivery_time_label)) },
                 trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
             )
 
             if (s.invalid) {
-                Text(
-                    stringResource(R.string.error_invalid),
-                    color = MaterialTheme.colorScheme.error
-                )
+                Text(stringResource(R.string.error_invalid), color = MaterialTheme.colorScheme.error)
             }
 
             // Bottom Buttons (Cancel & Save Delivery)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
                     onClick = onDone,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp),
+                    modifier = Modifier.weight(1f).height(50.dp),
                     shape = MaterialTheme.shapes.medium,
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
                 Button(
                     onClick = { vm.save() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp),
+                    modifier = Modifier.weight(1f).height(50.dp),
                     shape = MaterialTheme.shapes.medium,
                 ) {
                     Text(stringResource(R.string.action_save_delivery))
