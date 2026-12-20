@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -25,14 +25,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.example.farmmate.R
+import com.example.farmmate.data.export.PdfStatementWriter
 import com.example.farmmate.data.local.entity.Statement
 import com.example.farmmate.data.repository.StatementRepository
 import com.example.farmmate.domain.Dates
@@ -53,10 +57,12 @@ import com.example.farmmate.ui.payments.methodLabel
 import com.example.farmmate.ui.theme.amountDue
 import com.example.farmmate.ui.theme.amountPaid
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -95,12 +101,15 @@ sealed interface TimelineItem {
 fun CustomerStatementDialog(
     customerId: String,
     onDismiss: () -> Unit,
+    onEditCustomer: (String) -> Unit,
     vm: CustomerStatementDialogViewModel = hiltViewModel()
 ) {
     LaunchedEffect(customerId) {
         vm.load(customerId)
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val statement by vm.statement.collectAsStateWithLifecycle()
     val balance by vm.balancePaisa.collectAsStateWithLifecycle()
 
@@ -119,7 +128,7 @@ fun CustomerStatementDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 640.dp),
+                .heightIn(max = 680.dp),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
         ) {
@@ -209,16 +218,41 @@ fun CustomerStatementDialog(
                     }
                 }
 
-                // Download CSV / Close Button
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = MaterialTheme.shapes.medium,
+                // Bottom Action Buttons (Share PDF & Edit Customer)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                    Text("Download CSV", style = MaterialTheme.typography.titleMedium)
+                    Button(
+                        onClick = {
+                            statement?.let { st ->
+                                scope.launch(Dispatchers.IO) {
+                                    val file = PdfStatementWriter.write(context, st)
+                                    withContext(Dispatchers.Main) {
+                                        PdfStatementWriter.share(context, file)
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                        Text(
+                            text = stringResource(R.string.statement_share),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { onDismiss(); onEditCustomer(customerId) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.customer_edit),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                 }
             }
         }

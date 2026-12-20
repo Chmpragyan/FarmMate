@@ -113,6 +113,7 @@ class ReportsViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
+    onEditCustomer: (String) -> Unit = {},
     vm: ReportsViewModel = hiltViewModel()
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -335,7 +336,8 @@ fun ReportsScreen(
     activeStatementCustomerId?.let { cid ->
         CustomerStatementDialog(
             customerId = cid,
-            onDismiss = { activeStatementCustomerId = null }
+            onDismiss = { activeStatementCustomerId = null },
+            onEditCustomer = onEditCustomer
         )
     }
 }

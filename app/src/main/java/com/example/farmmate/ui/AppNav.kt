@@ -140,12 +140,17 @@ fun AppNav() {
                     onAdd = { nav.navigate(Routes.CUSTOMER_EDIT) },
                     // Tapping a customer opens their account and statement; editing is from there.
                     onOpen = { nav.navigate("${Routes.CUSTOMER_ACCOUNT}/$it") },
+                    onEdit = { nav.navigate("${Routes.CUSTOMER_EDIT}?id=$it") },
                 )
             }
             composable(Routes.PAYMENTS) {
                 PaymentsScreen(onAdd = { nav.navigate(Routes.PAYMENT_ENTRY) })
             }
-            composable(Routes.REPORTS) { ReportsScreen() }
+            composable(Routes.REPORTS) {
+                ReportsScreen(
+                    onEditCustomer = { nav.navigate("${Routes.CUSTOMER_EDIT}?id=$it") }
+                )
+            }
             composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
 
             composable(Routes.QUICK) {
