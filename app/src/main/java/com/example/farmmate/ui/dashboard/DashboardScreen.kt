@@ -404,35 +404,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Milk Collection Trend Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.report_collection_trend),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.report_collection_trend_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (s.weeklySummary.isEmpty()) {
-                            EmptyText()
-                        } else {
-                            BarChart(s.weeklySummary.map { it.day.takeLast(5) to it.salesPaisa })
-                        }
-                    }
-                }
-            }
+
 
             // Shift Breakdown Card
             item {

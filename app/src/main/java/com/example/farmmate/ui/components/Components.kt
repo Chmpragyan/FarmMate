@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -158,11 +161,33 @@ fun ConfirmDialog(
 @Composable
 fun DeliveryRow(d: DeliveryWithCustomer, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
     var confirm by remember { mutableStateOf(false) }
-    Card(Modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.WaterDrop,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     d.customerName,
                     style = MaterialTheme.typography.titleMedium,
@@ -170,26 +195,27 @@ fun DeliveryRow(d: DeliveryWithCustomer, onClick: () -> Unit, onDelete: (() -> U
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "${dualDate(d.deliveryDate)} · ${periodLabel(d.period)}",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = "Milk delivery · ${litres(d.quantityMl.toLong())} · ${periodLabel(d.period)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    rupees(d.totalPaisa),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "${litres(d.quantityMl.toLong())} × ${rupees(d.pricePaisaPerLitre.toLong())}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    bsDate(d.deliveryDate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SyncBadge(d.syncStatus)
-            }
-            Text(rupees(d.totalPaisa), style = MaterialTheme.typography.titleMedium)
-            if (onDelete != null) {
-                IconButton(onClick = { confirm = true }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.action_delete)
-                    )
-                }
             }
         }
     }
+
     if (confirm && onDelete != null) {
         ConfirmDialog(
             message = stringResource(R.string.confirm_delete),
