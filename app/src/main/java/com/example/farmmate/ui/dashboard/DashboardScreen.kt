@@ -17,13 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Agriculture
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
@@ -39,9 +38,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,9 +58,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.example.farmmate.AppConfig
 import com.example.farmmate.R
+import com.example.farmmate.data.local.dao.DaySummaryRow
 import com.example.farmmate.data.local.dao.DeliveryWithCustomer
 import com.example.farmmate.data.local.dao.SyncQueueDao
 import com.example.farmmate.data.local.entity.FarmEntity
+import com.example.farmmate.data.local.entity.MilkDeliveryEntity
 import com.example.farmmate.data.prefs.AppPrefs
 import com.example.farmmate.data.repository.CustomerRepository
 import com.example.farmmate.data.repository.DeliveryRepository
@@ -69,6 +70,7 @@ import com.example.farmmate.data.repository.FarmRepository
 import com.example.farmmate.data.repository.PaymentRepository
 import com.example.farmmate.domain.Dates
 import com.example.farmmate.domain.MoneyCalculator
+import com.example.farmmate.ui.components.BarChart
 import com.example.farmmate.ui.components.DeliveryRow
 import com.example.farmmate.ui.components.EmptyText
 import com.example.farmmate.ui.components.FarmTopBar
@@ -77,36 +79,37 @@ import com.example.farmmate.ui.components.rupees
 import com.example.farmmate.ui.theme.amountDue
 import com.example.farmmate.ui.theme.amountPaid
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import javax.inject.Inject
 
 data class BackupReminder(val daysAgo: Int?)
 
 data class DashboardState(
     val todayMl: Long = 0,
-    val yesterdayMl: Long = 0,
-    val monthlyMl: Long = 0,
+    val morningMl: Long = 0,
+    val morningCount: Int = 0,
+    val eveningMl: Long = 0,
+    val eveningCount: Int = 0,
     val todaySalesPaisa: Long = 0,
     val receivedPaisa: Long = 0,
     val outstandingPaisa: Long = 0,
-    val totalIncomePaisa: Long = 0,
-    val totalCustomers: Int = 0,
-    val otherCount: Int = 0,
     val pendingCount: Int = 0,
     val recent: List<DeliveryWithCustomer> = emptyList(),
+    val weeklySummary: List<DaySummaryRow> = emptyList(),
     val backupReminder: BackupReminder? = null,
     val farmName: String = "DairyMate",
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     deliveries: DeliveryRepository,
@@ -118,13 +121,12 @@ class DashboardViewModel @Inject constructor(
 ) : ViewModel() {
 
     @RequiresApi(Build.VERSION_CODES.O)
-    private val today = Dates.today().toString()
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private val yesterday = Dates.today().minusDays(1).toString()
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private val startOfMonth = Dates.today().withDayOfMonth(1).toString()
+    private val dateTicker = flow {
+        while (true) {
+            emit(Dates.today())
+            delay(30_000)
+        }
+    }
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun reminderFor(hasData: Boolean, lastBackupAt: Long?): BackupReminder? {
@@ -137,48 +139,54 @@ class DashboardViewModel @Inject constructor(
 
     @RequiresApi(Build.VERSION_CODES.O)
     val state: StateFlow<DashboardState> =
-        combine(
-            deliveries.observeMlForDate(today),
-            deliveries.observeMlForDate(yesterday),
-            deliveries.observeMlBetween(startOfMonth, today),
-            deliveries.observeSalesForDate(today),
-            payments.observeTotalReceived(),
-            deliveries.observeTotalSales(),
-            customers.observeActiveCount(),
-            deliveries.observeCountForDate(today),
-            syncQueue.observePendingCount(),
-            deliveries.observeRecent(8),
-            prefs.lastBackupAt,
-            farms.observeFarm()
-        ) { values ->
-            val todayMl = values[0] as Long
-            val yesterdayMl = values[1] as Long
-            val monthlyMl = values[2] as Long
-            val todaySales = values[3] as Long
-            val received = values[4] as Long
-            val allSales = values[5] as Long
-            val activeCustomers = values[6] as Int
-            val todayDeliveries = values[7] as Int
-            val pendingCount = values[8] as Int
-            val recent = values[9] as List<DeliveryWithCustomer>
-            val lastBackupAt = values[10] as Long?
-            val farm = values[11] as FarmEntity?
+        dateTicker.flatMapLatest { todayDate ->
+            val todayStr = todayDate.toString()
+            val weekAgoStr = todayDate.minusDays(6).toString()
 
-            DashboardState(
-                todayMl = todayMl,
-                yesterdayMl = yesterdayMl,
-                monthlyMl = monthlyMl,
-                todaySalesPaisa = todaySales,
-                receivedPaisa = received,
-                outstandingPaisa = MoneyCalculator.balancePaisa(allSales, received),
-                totalIncomePaisa = allSales,
-                totalCustomers = activeCustomers,
-                otherCount = todayDeliveries,
-                pendingCount = pendingCount,
-                recent = recent,
-                backupReminder = reminderFor(activeCustomers > 0, lastBackupAt),
-                farmName = farm?.name?.takeIf { it.isNotBlank() } ?: "DairyMate"
-            )
+            combine(
+                deliveries.observeMlForDate(todayStr),
+                deliveries.observeSalesForDate(todayStr),
+                payments.observeTotalReceived(),
+                deliveries.observeTotalSales(),
+                deliveries.observeForDatePeriod(todayStr, "MORNING"),
+                deliveries.observeForDatePeriod(todayStr, "EVENING"),
+                deliveries.observeDailySummary(weekAgoStr, todayStr, null),
+                syncQueue.observePendingCount(),
+                deliveries.observeRecent(8),
+                prefs.lastBackupAt,
+                farms.observeFarm()
+            ) { values ->
+                val todayMl = values[0] as Long
+                val todaySales = values[1] as Long
+                val received = values[2] as Long
+                val allSales = values[3] as Long
+                val morningList = values[4] as List<MilkDeliveryEntity>
+                val eveningList = values[5] as List<MilkDeliveryEntity>
+                val weekly = values[6] as List<DaySummaryRow>
+                val pendingCount = values[7] as Int
+                val recent = values[8] as List<DeliveryWithCustomer>
+                val lastBackupAt = values[9] as Long?
+                val farm = values[10] as FarmEntity?
+
+                val morningMl = morningList.sumOf { it.quantityMl.toLong() }
+                val eveningMl = eveningList.sumOf { it.quantityMl.toLong() }
+
+                DashboardState(
+                    todayMl = todayMl,
+                    morningMl = morningMl,
+                    morningCount = morningList.size,
+                    eveningMl = eveningMl,
+                    eveningCount = eveningList.size,
+                    todaySalesPaisa = todaySales,
+                    receivedPaisa = received,
+                    outstandingPaisa = MoneyCalculator.balancePaisa(allSales, received),
+                    pendingCount = pendingCount,
+                    recent = recent,
+                    weeklySummary = weekly,
+                    backupReminder = reminderFor(recent.isNotEmpty(), lastBackupAt),
+                    farmName = farm?.name?.takeIf { it.isNotBlank() } ?: "DairyMate"
+                )
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState())
 }
 
@@ -195,21 +203,6 @@ fun DashboardScreen(
     vm: DashboardViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val hour = LocalTime.now().hour
-    val greeting = when {
-        hour < 12 -> stringResource(R.string.greeting_morning)
-        hour < 17 -> stringResource(R.string.greeting_afternoon)
-        else -> stringResource(R.string.greeting_evening)
-    }
-
-    val currentDateStr =
-        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH))
-
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Today's Barn, 1 = Farm Stats
-
-    val diffMl = s.todayMl - s.yesterdayMl
-    val percent = if (s.yesterdayMl > 0) (diffMl.toDouble() / s.yesterdayMl * 100) else 0.0
-    val trendStr = String.format(Locale.US, "%+.1f%%", percent)
 
     Scaffold(
         topBar = {
@@ -244,31 +237,9 @@ fun DashboardScreen(
         LazyColumn(
             modifier = Modifier.padding(pad),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Greeting & Date Header
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = if (hour < 17) "☀️" else "🌙", fontSize = 20.sp)
-                        Text(
-                            text = greeting,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    Text(
-                        text = "$currentDateStr · ${stringResource(R.string.dash_last_updated)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            // Featured Hero Card: Today's Milk Yield
+            // Farm Overview Hero Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -276,336 +247,304 @@ fun DashboardScreen(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = Color.White,
                     ),
-                    shape = MaterialTheme.shapes.medium,
-                    onClick = onRecordDelivery,
+                    shape = MaterialTheme.shapes.large,
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(
-                                            Color.White.copy(alpha = 0.2f),
-                                            MaterialTheme.shapes.extraSmall
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Filled.WaterDrop,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Text(
-                                    text = stringResource(R.string.dash_milk_yield),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White,
-                                )
-                            }
-                            Icon(
-                                Icons.Filled.ChevronRight,
-                                contentDescription = null,
-                                tint = Color.White
+                            Text(text = "☀️", fontSize = 16.sp)
+                            Text(
+                                text = stringResource(R.string.home_farm_overview),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.9f),
                             )
                         }
-
                         Text(
-                            text = litres(s.todayMl),
-                            style = MaterialTheme.typography.displaySmall,
+                            text = stringResource(R.string.home_farm_title),
+                            style = MaterialTheme.typography.headlineMedium,
                             color = Color.White,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_farm_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.85f),
                         )
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color.White.copy(
-                                        alpha = 0.2f
-                                    )
+                            Button(
+                                onClick = onRecordDelivery,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 ),
-                                shape = MaterialTheme.shapes.extraSmall,
+                                shape = MaterialTheme.shapes.medium,
                             ) {
                                 Text(
-                                    text = "$trendStr ${stringResource(R.string.dash_vs_yesterday)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    text = stringResource(R.string.home_add_milk),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onRecordPayment,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White
+                                ),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_record_payment),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-
-                        LinearProgressIndicator(
-                            progress = { 1f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp),
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.3f),
-                        )
                     }
                 }
             }
 
-            // Segmented Tab Toggle: Today's Barn vs Farm Stats
+            // Today's Summary Header & Badge
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { selectedTab = 0 },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (selectedTab == 0) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            contentColor = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            stringResource(R.string.dash_barn),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { selectedTab = 1 },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (selectedTab == 1) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            contentColor = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            stringResource(R.string.dash_stats),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                }
-            }
-
-            // Metric Cards Grid (2 columns)
-            if (selectedTab == 0) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MetricCard(
-                            title = stringResource(R.string.dash_total_customers),
-                            value = s.totalCustomers.toString(),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.People,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricCard(
-                            title = stringResource(R.string.dash_other),
-                            value = s.otherCount.toString(),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.Category,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MetricCard(
-                            title = stringResource(R.string.dash_today_milk),
-                            value = litres(s.todayMl),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.Agriculture,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricCard(
-                            title = stringResource(R.string.dash_monthly_milk),
-                            value = litres(s.monthlyMl),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.BarChart,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            } else {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MetricCard(
-                            title = stringResource(R.string.dash_total_income),
-                            value = rupees(s.totalIncomePaisa),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.BarChart,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricCard(
-                            title = stringResource(R.string.dash_total_expenses),
-                            value = rupees(0L),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.BarChart,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                            valueColor = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MetricCard(
-                            title = stringResource(R.string.dash_received),
-                            value = rupees(s.receivedPaisa),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.WaterDrop,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                            valueColor = MaterialTheme.colorScheme.amountPaid
-                        )
-                        MetricCard(
-                            title = stringResource(R.string.dash_outstanding),
-                            value = rupees(s.outstandingPaisa),
-                            icon = {
-                                Icon(
-                                    Icons.Filled.WaterDrop,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                            valueColor = MaterialTheme.colorScheme.amountDue
-                        )
-                    }
-                }
-            }
-
-            // Prominent Record Delivery Action & Quick Actions
-            item {
-                Button(
-                    onClick = onRecordDelivery,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        stringResource(R.string.action_record_delivery),
-                        style = MaterialTheme.typography.titleMedium
+                        text = stringResource(R.string.home_todays_summary),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        shape = MaterialTheme.shapes.extraSmall,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall)
+                            )
+                            Text(
+                                text = stringResource(R.string.home_badge_today),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Today's Summary Metric Cards (2x2 Grid)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ReportMetricCard(
+                        title = stringResource(R.string.home_milk_today),
+                        value = litres(s.todayMl),
+                        subtitle = stringResource(R.string.home_milk_today_sub),
+                        icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ReportMetricCard(
+                        title = stringResource(R.string.home_sales_today),
+                        value = rupees(s.todaySalesPaisa),
+                        subtitle = stringResource(R.string.report_from_deliveries),
+                        icon = { Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ReportMetricCard(
+                        title = stringResource(R.string.dash_received),
+                        value = rupees(s.receivedPaisa),
+                        subtitle = stringResource(R.string.home_collected_today),
+                        icon = { Icon(Icons.Filled.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        modifier = Modifier.weight(1f),
+                        valueColor = MaterialTheme.colorScheme.amountPaid
+                    )
+                    ReportMetricCard(
+                        title = stringResource(R.string.dash_outstanding),
+                        value = rupees(s.outstandingPaisa),
+                        subtitle = stringResource(R.string.home_due_today),
+                        icon = { Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary) },
+                        modifier = Modifier.weight(1f),
+                        valueColor = MaterialTheme.colorScheme.amountDue
                     )
                 }
             }
 
-            // Quick Actions Row
+            // Milk Collection Trend Card
             item {
-                Row(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
                 ) {
-                    OutlinedButton(
-                        onClick = onQuickRecord,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = MaterialTheme.shapes.small,
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            stringResource(R.string.action_quick_round),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = stringResource(R.string.report_collection_trend),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
-                    }
-                    OutlinedButton(
-                        onClick = onAddCustomer,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = MaterialTheme.shapes.small,
-                    ) {
                         Text(
-                            stringResource(R.string.dash_add_customer),
+                            text = stringResource(R.string.report_collection_trend_desc),
                             style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    OutlinedButton(
-                        onClick = onRecordPayment,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            stringResource(R.string.dash_record_payment),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (s.weeklySummary.isEmpty()) {
+                            EmptyText()
+                        } else {
+                            BarChart(s.weeklySummary.map { it.day.takeLast(5) to it.salesPaisa })
+                        }
                     }
                 }
             }
 
+            // Shift Breakdown Card
             item {
-                Text(
-                    stringResource(R.string.dash_recent),
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.home_shift_breakdown),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.home_shift_breakdown_sub),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        // Morning Shift Row
+                        ShiftRow(
+                            title = stringResource(R.string.home_morning_shift),
+                            subtitle = stringResource(R.string.home_entries, s.morningCount),
+                            value = litres(s.morningMl),
+                            progress = if (s.todayMl > 0) s.morningMl.toFloat() / s.todayMl else 0f,
+                            isMorning = true
+                        )
+
+                        // Evening Shift Row
+                        ShiftRow(
+                            title = stringResource(R.string.home_evening_shift),
+                            subtitle = stringResource(R.string.home_entries, s.eveningCount),
+                            value = litres(s.eveningMl),
+                            progress = if (s.todayMl > 0) s.eveningMl.toFloat() / s.todayMl else 0f,
+                            isMorning = false
+                        )
+
+                        // Total Collection Footer Card
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                            shape = MaterialTheme.shapes.small,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_total_collection),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = litres(s.todayMl),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
             }
+
+            // Recent Activity Section
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_recent_activity),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_recent_activity_sub),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = onOpenReports) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_view_reports),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             if (s.recent.isEmpty()) {
                 item { EmptyText() }
             } else {
@@ -616,6 +555,66 @@ fun DashboardScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ShiftRow(
+    title: String,
+    subtitle: String,
+    value: String,
+    progress: Float,
+    isMorning: Boolean
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            if (isMorning) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            MaterialTheme.shapes.extraSmall
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = if (isMorning) "☀️" else "🌙", fontSize = 14.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+            color = if (isMorning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
     }
 }
 
@@ -680,9 +679,10 @@ fun LanguageSelectorAction() {
 }
 
 @Composable
-fun MetricCard(
+fun ReportMetricCard(
     title: String,
     value: String,
+    subtitle: String,
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     valueColor: Color = Color.Unspecified
@@ -722,6 +722,12 @@ fun MetricCard(
                     color = if (valueColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else valueColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
         }

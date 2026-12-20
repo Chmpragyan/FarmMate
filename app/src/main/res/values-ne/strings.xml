@@ -237,4 +237,26 @@
     <string name="payment_ledger">भुक्तानी खाता</string>
     <string name="payment_ledger_desc">ग्राहकहरूबाट नगद र स्थानान्तरण भुक्तानीहरू।</string>
     <string name="payment_record_btn">भुक्तानी रेकर्ड</string>
+    <string name="home_farm_overview">फार्म अवलोकन</string>
+    <string name="home_farm_title">एक नजरमा तपाईंको फार्म</string>
+    <string name="home_farm_desc">एकै ठाउँमा दूध वितरण, भुक्तानी र ग्राहक बाँकी रकम ट्र्याक गर्नुहोस्।</string>
+    <string name="home_add_milk">दूध प्रविष्टि थप्नुहोस्</string>
+    <string name="home_record_payment">भुक्तानी रेकर्ड</string>
+    <string name="home_todays_summary">आजको सारांश</string>
+    <string name="home_badge_today">आज</string>
+    <string name="home_milk_today">आजको दूध</string>
+    <string name="home_milk_today_sub">बिहान + बेलुकीको सिफ्ट</string>
+    <string name="home_sales_today">आजको बिक्री</string>
+    <string name="home_sales_today_sub">दूध वितरणबाट</string>
+    <string name="home_collected_today">आज संकलन गरिएको</string>
+    <string name="home_due_today">आजसम्म बाँकी</string>
+    <string name="home_shift_breakdown">सिफ्ट विवरण</string>
+    <string name="home_shift_breakdown_sub">आजको दूध संकलन</string>
+    <string name="home_morning_shift">बिहानको सिफ्ट</string>
+    <string name="home_evening_shift">बेलुकीको सिफ्ट</string>
+    <string name="home_entries">%1$d प्रविष्टिहरू</string>
+    <string name="home_total_collection">जम्मा संकलन</string>
+    <string name="home_recent_activity">हालैका गतिविधिहरू</string>
+    <string name="home_recent_activity_sub">पछिल्ला दूध वितरण र भुक्तानीहरू</string>
+    <string name="home_view_reports">रिपोर्टहरू हेर्नुहोस्</string>
 </resources>

@@ -237,4 +237,26 @@
     <string name="payment_ledger">Payment ledger</string>
     <string name="payment_ledger_desc">Cash and transfer payments from customers.</string>
     <string name="payment_record_btn">Record Payment</string>
+    <string name="home_farm_overview">FARM OVERVIEW</string>
+    <string name="home_farm_title">Your farm at a glance</string>
+    <string name="home_farm_desc">Track milk deliveries, payments, and customer balances in one place.</string>
+    <string name="home_add_milk">Add Milk Entry</string>
+    <string name="home_record_payment">Record Payment</string>
+    <string name="home_todays_summary">Today\'s Summary</string>
+    <string name="home_badge_today">Today</string>
+    <string name="home_milk_today">Milk Today</string>
+    <string name="home_milk_today_sub">Morning + evening shifts</string>
+    <string name="home_sales_today">Sales Today</string>
+    <string name="home_sales_today_sub">From milk deliveries</string>
+    <string name="home_collected_today">Collected today</string>
+    <string name="home_due_today">Due as of today</string>
+    <string name="home_shift_breakdown">Shift Breakdown</string>
+    <string name="home_shift_breakdown_sub">Today\'s milk collection</string>
+    <string name="home_morning_shift">Morning shift</string>
+    <string name="home_evening_shift">Evening shift</string>
+    <string name="home_entries">%1$d entries</string>
+    <string name="home_total_collection">Total collection</string>
+    <string name="home_recent_activity">Recent Activity</string>
+    <string name="home_recent_activity_sub">Latest milk deliveries and payments</string>
+    <string name="home_view_reports">View reports</string>
 </resources>
